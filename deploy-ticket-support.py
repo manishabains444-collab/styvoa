@@ -70,13 +70,23 @@ def publish():
                 raise RuntimeError("Help page layout changed. No release published.")
         if updated != html:
             changes[path] = updated.encode()
-    help_js = get(SITE + "/help.js").decode()
-    if "async function contact()" in help_js and "function complaintCopy(" in help_js:
-        help_js = re.sub(r"async function contact\(\).*?(?=function complaintCopy\()", "", help_js, flags=re.S)
-        help_js = help_js.replace("await contact();", "")
-    if "support_tickets" not in help_js or "mailto:" in help_js or "wa.me/" in help_js:
-        raise RuntimeError("Help module changed. No release published.")
-    changes["/help.js"] = help_js.encode()
+    # Use the reviewed ticket module when the live HTML exposes its form contract.
+    help_js = get("https://raw.githubusercontent.com/manishabains444-collab/styvoa/2bfd4a0c7c7941278700599a3295af59cb35cdbd/help.js")
+    blob = b"blob " + str(len(help_js)).encode() + b"\0" + help_js
+    if hashlib.sha1(blob).hexdigest() != "bb3feeefa58b58dcbc7162f08f4e0343409a906e":
+        raise RuntimeError("Ticket module checksum mismatch.")
+    help_html = changes.get("/help.html") or get(SITE + "/help.html")
+    from html.parser import HTMLParser
+    class FormIds(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            ids.add(dict(attrs).get("id"))
+    ids = set()
+    FormIds().feed(help_html.decode())
+    required = set(re.findall(rb"\$\('([^']+)'\)", help_js))
+    missing = sorted(key.decode() for key in required if key.decode() not in ids)
+    if missing:
+        raise RuntimeError("Help form fields missing: " + ", ".join(missing))
+    changes["/help.js"] = help_js
     changes["/launch-contact.js"] = b"""// Customer support is provided through private tickets.
 const ticket='/help.html#raise-ticket';
 for(const el of document.querySelectorAll('[data-business-email],[data-business-address]')){
