@@ -367,6 +367,27 @@ function selectableCatalog(p,rows,heads,make){
 }
 function bulkInventory(p,rows){
  const active=rows.filter(r=>r.archived!==true),selected=new Set();
+ const needsReview = active.map(product => {
+   const missing = [];
+   const specs = String(product.specifications || '').trim();
+   if (!String(product.description || '').trim()) missing.push('description');
+   if (!specs) missing.push('specifications');
+   if (!String(product.material || '').trim() && !/material\s*:\s*[^\s]/i.test(specs)) missing.push('material');
+   if (!String(product.dimensions || product.size || '').trim() && !/(?:dimensions|size|width|height|length)\s*:\s*\S/i.test(specs)) missing.push('dimensions or size');
+   if (/(?:…|\.\.\.)\s*(?:$|\n)/.test(specs)) missing.push('truncated specification');
+   return {product, missing};
+ }).filter(item => item.missing.length);
+ if (needsReview.length) {
+   const reviews = E('details');
+   reviews.append(E('summary','Verify product details (' + needsReview.length + ')'));
+   const list = E('ul');
+   for (const {product, missing} of needsReview) {
+     list.append(E('li',product.name + ' — verify ' + missing.join(', ')));
+   }
+   reviews.append(list);
+   p.append(reviews);
+ }
+
  const box=E('div','','panel'),bar=E('div','','toolbar'),search=E('input'),category=E('select'),mode=E('select'),qty=E('input'),summary=E('p','','muted'),list=E('div');
  box.append(E('h3','Bulk stock & availability update'),E('p','Select products across pages. Physical stock is only for items you hold; purchase-on-order availability must be confirmed. Drafts remain drafts.','muted'));
  search.type='search';search.placeholder='Search name or SKU';search.setAttribute('aria-label','Search inventory');
