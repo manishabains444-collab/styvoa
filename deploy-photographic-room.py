@@ -213,6 +213,8 @@ def publish():
     for path in ("/index.html","/help.html","/about.html","/terms.html","/privacy.html","/shop.html","/cart.html","/checkout.html","/payment.html","/product.html","/shipping.html","/refund.html"):
         if path not in paths: continue
         page=home if path=="/index.html" else read(path)
+        if path=="/payment.html":
+            page=page.replace("Payment ke baad apna transaction reference ya screenshot isi WhatsApp number par bhejo:", "After payment, send your transaction reference or screenshot to this WhatsApp number:").replace("Website par I Have Paid se proof bhi submit karein.", "Use the I Have Paid button to submit your payment proof.")
         if '/design-contact-v2.js' not in page:
             if path!="/index.html":
                 page=re.sub(r'</header>', '<div data-street></div></header>',page,count=1,flags=re.I)
