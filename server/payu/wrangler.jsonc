@@ -1,0 +1,6 @@
+{
+  "name":"styvoa-payments",
+  "main":"gateway.mjs",
+  "compatibility_date":"2025-09-01",
+  "ratelimits":[{"name":"REQUEST_LIMIT","namespace_id":"1017","simple":{"limit":30,"period":60}}]
+}
