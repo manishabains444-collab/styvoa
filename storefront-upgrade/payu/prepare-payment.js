@@ -1,5 +1,5 @@
-const payuPreference = ['upi', 'card', 'banking'].includes(draft.payuPreference)
-  ? draft.payuPreference : 'upi';
+const payuPreference = payuMethod.value;
+if (!['upi', 'card', 'banking'].includes(payuPreference)) throw Error('Choose a payment method.');
 const { phone, ...requestFields } = params;
 const prepared = await fetch(hashEndpoint + '?action=prepare', {
   method: 'POST',

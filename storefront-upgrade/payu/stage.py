@@ -7,7 +7,8 @@ import re
 ROOT = Path(__file__).resolve().parent
 PICKER = "styvoa-payment-picker-v12.js"
 HANDOFF = "styvoa-payment-handoff-v13.js"
-CANDIDATE = "styvoa-payment-direct-v14.js"
+PREVIOUS = "styvoa-payment-direct-v14.js"
+CANDIDATE = "styvoa-payment-direct-v15.js"
 START = "const f=document.createElement('form');f.method='POST';f.action=hashEndpoint+'?action=launch';"
 END = "document.body.append(f);f.submit()"
 
@@ -16,7 +17,7 @@ def stage(public):
     payment = public / "payment.html"
     page = payment.read_text(encoding="utf-8")
     handoff = f'src="/{HANDOFF}"' in page
-    already_staged = f'src="/{CANDIDATE}"' in page
+    already_staged = any(f'src="/{name}"' in page for name in (PREVIOUS, CANDIDATE))
     base = HANDOFF if handoff or (already_staged and (public / HANDOFF).is_file()) else PICKER
     source = (public / base).read_text(encoding="utf-8")
     if source.count(START) != 1:
@@ -26,15 +27,23 @@ def stage(public):
     if end - start > 600 or "'?action=launch'" not in source[start:end]:
         raise ValueError("Unexpected PayU launch handler")
     replacement = (ROOT / "prepare-payment.js").read_text(encoding="utf-8").strip()
-    legacy = source[start:end]
-    picker = source[:start] + (
-        "if (['upi','card','banking'].includes(draft.payuPreference)) {\n"
-        + replacement + "\n} else {" + legacy + "} "
-    ) + source[end:]
-    original = 'src="/' + base + '"'
-    patched = 'src="/' + CANDIDATE + '"'
-    if page.count(original) + page.count(patched) != 1:
+    picker = source[:start] + replacement + source[end:]
+    anchor = "const payBtn=action('Pay "
+    if picker.count(anchor) != 1:
+        raise ValueError("Expected PayU button not found")
+    picker = picker.replace(anchor, (ROOT / "method-picker.js").read_text(encoding="utf-8") + anchor, 1)
+    append = "detail.append(payBtn);"
+    if picker.count(append) != 1:
+        raise ValueError("Expected PayU button container not found")
+    picker = picker.replace(append, """payBtn.disabled=!payuMethod.value;
+payuMethod.addEventListener('change',()=>{payBtn.disabled=!payuMethod.value});
+detail.append(payuLabel,payBtn);""", 1)
+    entries = [f'src="/{name}"' for name in (base, PREVIOUS, CANDIDATE)]
+    present = [entry for entry in entries if entry in page]
+    if len(present) != 1 or page.count(present[0]) != 1:
         raise ValueError("Unexpected payment.html script entry")
+    original = present[0]
+    patched = f'src="/{CANDIDATE}"'
     csp = re.compile(r"(connect-src [^;\"]+)")
     page, count = csp.subn(
         lambda match: match[0] if "https://script.google.com" in match[0] else
