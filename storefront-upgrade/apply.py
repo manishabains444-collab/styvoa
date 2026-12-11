@@ -12,6 +12,8 @@ PAGES = ("index", "shop", "product", "cart", "checkout", "payment", "account")
 ROOT = Path(__file__).resolve().parent
 START = "<!-- sty-marketplace:start -->"
 END = "<!-- sty-marketplace:end -->"
+HOME_START = "<!-- sty-home-shopping:start -->"
+HOME_END = "<!-- sty-home-shopping:end -->"
 DEPARTMENTS = (
     ("Furniture", "furniture"),
     ("Lighting", "lighting & electrical"),
@@ -34,7 +36,21 @@ def category_navigation():
     )
 
 
+def home_shopping():
+    tiles = []
+    for label, department in DEPARTMENTS:
+        href = "/shop.html?" + urlencode({"department": department})
+        tiles.append(f'<a href="{escape(href)}">{escape(label)}<span aria-hidden="true">↗</span></a>')
+    return (
+        HOME_START + '<section class="sty-home-shopping" aria-labelledby="sty-home-shop-title">'
+        '<div><h2 id="sty-home-shop-title">Shop by department</h2>'
+        '<a href="/shop.html">Browse all products</a></div>'
+        '<nav aria-label="Browse shop departments">' + "".join(tiles) + "</nav></section>" + HOME_END
+    )
+
+
 def transform(source, page, css):
+    source = re.sub(re.escape(HOME_START) + r".*?" + re.escape(HOME_END), "", source, flags=re.S)
     source = re.sub(re.escape(START) + r".*?" + re.escape(END), "", source, flags=re.S)
     source = re.sub(r'<style id="sty-marketplace">.*?</style>\n?', "", source, flags=re.S)
     source = re.sub(r'<script defer src="/sty-marketplace-catalog-v1\.js"></script>', "", source)
@@ -60,6 +76,13 @@ def transform(source, page, css):
         source, count=1,
     )
     source = source.replace("</head>", f'<style id="sty-marketplace">\n{css}</style>\n</head>', 1)
+    if page == "index":
+        source, found = re.subn(
+            r'(<section\b[^>]*id="sty-departments"[^>]*>)',
+            lambda match: home_shopping() + match[0], source, count=1,
+        )
+        if not found:
+            raise ValueError("index.html is missing its department section")
     if page == "shop":
         if 'id="instant-catalog"' not in source:
             raise ValueError("shop.html is missing the current instant catalog")

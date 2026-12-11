@@ -143,3 +143,95 @@
     box-shadow: 0 3px 14px rgb(16 54 83 / 24%);
   }
 }
+
+body[data-sty-storefront] {
+  background: #f2f8fc;
+}
+.sty-home-shopping {
+  width: min(1320px, calc(100% - 32px));
+  margin: 20px auto;
+  padding: clamp(14px, 2.3vw, 28px);
+  color: var(--market-ink);
+  background: white;
+  border: 1px solid var(--market-line);
+  border-radius: 14px;
+}
+.sty-home-shopping > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.sty-home-shopping h2 { margin: 0; }
+.sty-home-shopping nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+}
+.sty-home-shopping nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px;
+  min-height: 48px;
+  background: var(--market-sky);
+  border-radius: 8px;
+  color: var(--market-ink);
+  text-decoration: none;
+  font-weight: 650;
+}
+.sty-home-shopping nav a:hover { box-shadow: inset 0 0 0 1px var(--market-blue); }
+body[data-sty-storefront] #app :is(.cart-summary, .purchase-panel) {
+  background: white;
+  border: 1px solid var(--market-line);
+  border-radius: 12px;
+}
+body[data-sty-storefront] #app :is(button, a).action.primary {
+  background: var(--market-blue);
+  color: white;
+  min-height: 44px;
+}
+body[data-sty-storefront] #app :is(button, a).action.primary:disabled {
+  opacity: .55;
+}
+body[data-sty-storefront="shop"] #app .card {
+  border: 1px solid var(--market-line);
+  background: white;
+}
+body[data-sty-storefront="shop"] #app .card .info {
+  padding: 12px;
+}
+body[data-sty-storefront="shop"] #app .card .price {
+  color: var(--market-ink);
+  font-size: 1.08rem;
+  font-weight: 750;
+}
+@media (min-width: 900px) {
+  body[data-sty-storefront="shop"] #app #instant-catalog:has(> .sty-catalog-tools) {
+    display: grid;
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 20px;
+  }
+  body[data-sty-storefront="shop"] #instant-catalog > * { grid-column: 2; }
+  body[data-sty-storefront="shop"] #instant-catalog > .sty-catalog-tools {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: start;
+    display: grid;
+    background: white;
+    border: 1px solid var(--market-line);
+    margin: 0;
+  }
+  body[data-sty-storefront="shop"] #app #instant-catalog > .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr)) !important;
+  }
+  body[data-sty-storefront] #app .cart-layout > aside.cart-summary {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
+}
