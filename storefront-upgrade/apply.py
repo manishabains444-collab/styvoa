@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Apply the storefront upgrade to the current Styvoa Firebase Hosting public directory."""
+
+import argparse
+from html import escape
+from pathlib import Path
+import re
+from urllib.parse import urlencode
+
+PAGES = ("index", "shop", "product", "cart", "checkout", "payment", "account")
+ROOT = Path(__file__).resolve().parent
+START = "<!-- sty-marketplace:start -->"
+END = "<!-- sty-marketplace:end -->"
+DEPARTMENTS = (
+    ("Furniture", "furniture"),
+    ("Lighting", "lighting & electrical"),
+    ("Kitchen & dining", "kitchen & dining"),
+    ("Storage", "storage & organization"),
+    ("Wall décor", "wall décor"),
+    ("Rugs & curtains", "rugs & curtains"),
+)
+
+
+def category_navigation():
+    links = [('<a href="/shop.html">All products</a>')]
+    for label, department in DEPARTMENTS:
+        href = "/shop.html?" + urlencode({"department": department})
+        links.append(f'<a href="{escape(href)}">{escape(label)}</a>')
+    links.append('<a href="/shop.html?saved=1">Wishlist</a>')
+    return (
+        START + '<nav class="sty-market-links" aria-label="Shop departments">'
+        + "".join(links) + "</nav>" + END
+    )
+
+
+def transform(source, page, css):
+    source = re.sub(re.escape(START) + r".*?" + re.escape(END), "", source, flags=re.S)
+    source = re.sub(r'<style id="sty-marketplace">.*?</style>\n?', "", source, flags=re.S)
+    source = re.sub(r'<script defer src="/sty-marketplace-catalog-v1\.js"></script>', "", source)
+    markers = ('id="sty-market-header"', "</head>", "</body>")
+    if any(marker not in source for marker in markers):
+        raise ValueError(f"{page}.html does not match the current Styvoa Hosting layout")
+
+    def update_header(match):
+        header = match[0]
+        header = header.replace("Check order status", "Track order")
+        return header + (category_navigation() if page in ("index", "shop", "product") else "")
+
+    source, count = re.subn(
+        r'<header\b[^>]*id="sty-market-header"[^>]*>.*?</header>',
+        update_header, source, count=1, flags=re.S,
+    )
+    if count != 1:
+        raise ValueError(f"{page}.html has an incomplete shopping header")
+    source = re.sub(
+        r'<body(?: data-sty-storefront="[^"]+")?>',
+        lambda match: f'<body data-sty-storefront="{page}">',
+        source, count=1,
+    )
+    source = source.replace("</head>", f'<style id="sty-marketplace">\n{css}</style>\n</head>', 1)
+    if page == "shop":
+        if 'id="instant-catalog"' not in source:
+            raise ValueError("shop.html is missing the current instant catalog")
+        source = re.sub(r'<script[^>]+src="/styvoa-shop-refine-v19\.js[^"]*"[^>]*></script>', "", source)
+        source = source.replace("</body>", '<script defer src="/sty-marketplace-catalog-v1.js"></script></body>', 1)
+    return source
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("public_directory", type=Path)
+    args = parser.parse_args()
+    public = args.public_directory.resolve()
+    css = (ROOT / "marketplace.css").read_text(encoding="utf-8")
+    changes = {}
+    for page in PAGES:
+        path = public / f"{page}.html"
+        changes[path] = transform(path.read_text(encoding="utf-8"), page, css)
+    changes[public / "sty-marketplace-catalog-v1.js"] = (ROOT / "catalog.js").read_text(encoding="utf-8")
+    for path, contents in changes.items():
+        temp = path.with_name(f".{path.name}.marketplace-tmp")
+        temp.write_text(contents, encoding="utf-8")
+        temp.replace(path)
+    print(f"Updated {len(PAGES)} existing Styvoa pages in {public}")
+
+
+if __name__ == "__main__":
+    main()
