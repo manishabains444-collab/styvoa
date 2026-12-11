@@ -6,6 +6,17 @@
     const methods = e('fieldset', undefined, 'sty-pay-group');
     methods.append(e('legend', 'Payment method'));
     if (resumePayU) payuPreference = old.payuPreference;
+    let identityTask;
+    function prepareIdentity() {
+      if (!identityTask) {
+        identityTask = guestUid().then(async uid => {
+          const user = checkoutAuth.currentUser;
+          if (user?.uid !== uid) throw Error('Your checkout session changed. Try again.');
+          return { uid, user };
+        }).finally(() => { identityTask = null; });
+      }
+      return identityTask;
+    }
     for (const [value, title, description] of [
       ['upi', 'Scan and pay with UPI', 'Open the QR code on PayU.'],
       ['banking', 'Net Banking', 'Select your bank on PayU.'],
@@ -17,7 +28,10 @@
       radio.value = value;
       radio.required = true;
       radio.checked = value === payuPreference;
-      radio.addEventListener('change', () => { payuPreference = value; });
+      radio.addEventListener('change', () => {
+        payuPreference = value;
+        void prepareIdentity().then(({ user }) => user.getIdToken()).catch(() => {});
+      });
       const copy = e('span', undefined, 'sty-pay-copy');
       copy.append(e('strong', title), e('small', description));
       label.append(radio, copy);
@@ -40,15 +54,15 @@
       busy = true;
       form.inert = true;
       next.disabled = true;
-      next.textContent = 'Connecting to PayU…';
+      next.textContent = 'Verifying delivery and order…';
       drawSummary();
       let leaving = false;
       try {
-        const [fresh, control, payu, uid] = await Promise.all([
+        const [fresh, control, payu, identity] = await Promise.all([
           stySourceDeadline(quoteDelivery(db, address.pin), 8000),
           stySourceDeadline(readConfig(db, 'control'), 8000),
           stySourceDeadline(readConfig(db, 'payu'), 8000),
-          guestUid(),
+          stySourceDeadline(prepareIdentity(), 10000),
         ]);
         if (fresh.delivery !== quote.delivery || fresh.days !== quote.days) {
           quote = fresh;
@@ -58,6 +72,9 @@
         if (control?.live !== true || payu?.enabled !== true || !payu.key ||
             String(payu.hashUrl || '').trim() !== DIRECT_PAYU_ENDPOINT) {
           throw Error('Online payments are currently unavailable.');
+        }
+        if (checkoutAuth.currentUser?.uid !== identity.uid) {
+          throw Error('Your checkout session changed. Try again.');
         }
         const total = subtotal() + quote.delivery;
         if (pending && (
@@ -71,14 +88,15 @@
           await saveNewAddress();
           const requestId = crypto.randomUUID().replaceAll('-', '');
           const order = {
-            ...address, uid, items: lines, subtotal: subtotal(), delivery: quote.delivery,
+            ...address, uid: identity.uid, items: lines, subtotal: subtotal(), delivery: quote.delivery,
             total, days: quote.days, method: 'payu', live: true, createdAt: serverTimestamp(),
           };
           await setDoc(doc(db, 'checkout_requests', requestId), order);
           pending = { requestId, address, items: lines.map(line => ({ ...line })), quote, live: true, method: 'payu' };
         }
         saveDraft({ ...pending, payuPreference });
-        await openDirectPayU(pending, payu, payuPreference, total);
+        next.textContent = 'Connecting to PayU…';
+        await openDirectPayU(pending, payu, payuPreference, total, identity.user);
         leaving = true;
       } catch (error) {
         status.textContent = error.message || 'PayU could not open. Try again.';

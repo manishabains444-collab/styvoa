@@ -6,7 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-NEXT = "styvoa-checkout-secure-v21.js"
+PREVIOUS = "styvoa-checkout-secure-v21.js"
+NEXT = "styvoa-checkout-secure-v22.js"
 
 
 def replace(source, old, new):
@@ -25,9 +26,10 @@ def stage(public):
     prepare = replace(prepare, "const payuPreference = payuMethod.value;\n", "")
     helper = """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';
-async function openDirectPayU(draft, pc, payuPreference, total) {
+async function openDirectPayU(draft, pc, payuPreference, total, user) {
   const hashEndpoint = DIRECT_PAYU_ENDPOINT;
-  const idToken = await checkoutAuth.currentUser.getIdToken();
+  if (checkoutAuth.currentUser?.uid !== user.uid) throw Error('Your checkout session changed. Try again.');
+  const idToken = await stySourceDeadline(user.getIdToken(), 8000);
   const address = draft.address;
   const params = {
     key: String(pc.key).trim(), txnid: draft.requestId.slice(0,25),
@@ -47,8 +49,9 @@ async function openDirectPayU(draft, pc, payuPreference, total) {
                      "if(!resumePayU&&!busy&&!editedAddress&&addressUnchanged&&step===0)chooseAddress(addressRows[0]||null,true);")
     page = public / "checkout.html"
     html = page.read_text(encoding="utf-8")
-    start, end = f'src="/{BASE}"', f'src="/{NEXT}"'
-    if html.count(start) + html.count(end) != 1:
+    entries = [f'src="/{name}"' for name in (BASE, PREVIOUS, NEXT)]
+    present = [entry for entry in entries if entry in html]
+    if len(present) != 1 or html.count(present[0]) != 1:
         raise ValueError("Expected v20 checkout entry")
     html = re.sub(r'<script async src="/styvoa-checkout-early-choice-v(?:18|20)\.js"></script>', "", html)
     csp = re.compile(r'(connect-src [^;"]+)')
@@ -62,7 +65,11 @@ async function openDirectPayU(draft, pc, payuPreference, total) {
     if count != 1:
         raise ValueError("Checkout form policy missing")
     (public / NEXT).write_text(source, encoding="utf-8")
-    page.write_text(html.replace(start, end), encoding="utf-8")
+    for origin in ("https://script.google.com", "https://script.googleusercontent.com", "https://secure.payu.in"):
+        tag = f'<link rel="preconnect" href="{origin}">'
+        if tag not in html:
+            html = replace(html, "</head>", tag + "\n</head>")
+    page.write_text(html.replace(present[0], f'src="/{NEXT}"'), encoding="utf-8")
 
 
 if __name__ == "__main__":
