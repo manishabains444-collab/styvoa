@@ -98,6 +98,19 @@
         next.textContent = 'Connecting to PayU…';
         await openDirectPayU(pending, payu, payuPreference, total, identity.user);
         leaving = true;
+        next.textContent = 'Opening PayU…';
+        const handoffNotice = e('section', undefined, 'sty-payu-handoff-notice');
+        const handoffStatus = e('p');
+        handoffStatus.setAttribute('role', 'status');
+        handoffNotice.append(handoffStatus);
+        form.after(handoffNotice);
+        const timer = setTimeout(() => {
+          next.textContent = 'PayU is taking longer than expected';
+          handoffStatus.textContent = 'Check your saved order before trying to pay again.';
+          const statusUrl = '/payment.html?' + new URLSearchParams({payu:'success',ref:pending.requestId});
+          handoffNotice.append(linkTo('Check payment status', statusUrl, 'action'));
+        }, 12000);
+        window.addEventListener('pagehide', () => clearTimeout(timer), {once:true});
       } catch (error) {
         status.textContent = error.message || 'PayU could not open. Try again.';
       } finally {

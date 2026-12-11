@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js")
-NEXT = "styvoa-checkout-secure-v23.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js")
+NEXT = "styvoa-checkout-secure-v24.js"
 
 
 def replace(source, old, new):
@@ -28,6 +28,7 @@ def stage(public):
                       "  body: new URLSearchParams({ ...requestFields, idToken, payuPreference, ...(preview ? {returnSite:'preview'} : {}) }),")
     prepare = replace(prepare, "const callback = hashEndpoint + '?action=return&ref=' + params.udf1;",
                       "const callback = hashEndpoint + '?action=return&ref=' + params.udf1 + (preview ? '&site=preview' : '');")
+    prepare = replace(prepare, "form.method = 'POST';", "form.method = 'POST';\nform.target = '_self';")
     helper = """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';
 async function openDirectPayU(draft, pc, payuPreference, total, user) {
