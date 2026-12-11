@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = "styvoa-checkout-secure-v21.js"
-NEXT = "styvoa-checkout-secure-v22.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js")
+NEXT = "styvoa-checkout-secure-v23.js"
 
 
 def replace(source, old, new):
@@ -24,10 +24,15 @@ def stage(public):
         raise ValueError("Expected existing Apps Script payment endpoint")
     prepare = (ROOT.parent / "payu" / "prepare-payment.js").read_text(encoding="utf-8")
     prepare = replace(prepare, "const payuPreference = payuMethod.value;\n", "")
+    prepare = replace(prepare, "  body: new URLSearchParams({ ...requestFields, idToken, payuPreference }),",
+                      "  body: new URLSearchParams({ ...requestFields, idToken, payuPreference, ...(preview ? {returnSite:'preview'} : {}) }),")
+    prepare = replace(prepare, "const callback = hashEndpoint + '?action=return&ref=' + params.udf1;",
+                      "const callback = hashEndpoint + '?action=return&ref=' + params.udf1 + (preview ? '&site=preview' : '');")
     helper = """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';
 async function openDirectPayU(draft, pc, payuPreference, total, user) {
   const hashEndpoint = DIRECT_PAYU_ENDPOINT;
+  const preview = location.origin === 'https://styvoa--storefront-upgrade-9jo48rcx.web.app';
   if (checkoutAuth.currentUser?.uid !== user.uid) throw Error('Your checkout session changed. Try again.');
   const idToken = await stySourceDeadline(user.getIdToken(), 8000);
   const address = draft.address;
@@ -49,7 +54,7 @@ async function openDirectPayU(draft, pc, payuPreference, total, user) {
                      "if(!resumePayU&&!busy&&!editedAddress&&addressUnchanged&&step===0)chooseAddress(addressRows[0]||null,true);")
     page = public / "checkout.html"
     html = page.read_text(encoding="utf-8")
-    entries = [f'src="/{name}"' for name in (BASE, PREVIOUS, NEXT)]
+    entries = [f'src="/{name}"' for name in (BASE, *PREVIOUS, NEXT)]
     present = [entry for entry in entries if entry in html]
     if len(present) != 1 or html.count(present[0]) != 1:
         raise ValueError("Expected v20 checkout entry")
