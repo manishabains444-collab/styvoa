@@ -249,3 +249,77 @@ body[data-sty-storefront="shop"] #app .card .price {
     align-self: start;
   }
 }
+
+@layer styvoa-product-layout {
+  body[data-sty-storefront="product"] #app .sty-product-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: clamp(14px, 2vw, 28px) !important;
+    align-items: start;
+  }
+
+  @media (min-width: 1000px) {
+    body[data-sty-storefront="product"] #app {
+      max-width: 1440px !important;
+    }
+    body[data-sty-storefront="product"] #app .sty-product-layout {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(210px, .64fr) !important;
+    }
+    .sty-product-buying {
+      position: sticky;
+      top: 16px;
+    }
+  }
+}
+.sty-product-gallery,
+.sty-product-buying {
+  padding: clamp(12px, 1.6vw, 22px);
+  border: 1px solid var(--market-line);
+  border-radius: 14px;
+  background: white;
+}
+.sty-product-gallery .main-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.sty-product-gallery .thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sty-product-gallery .thumbs button[aria-pressed="true"] {
+  outline: 2px solid var(--market-ink);
+  outline-offset: 1px;
+}
+.sty-product-details h1 {
+  font-size: clamp(1.45rem, 2.4vw, 2.25rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sty-product-buying-price {
+  margin: 0 0 8px;
+  color: var(--market-ink);
+  font-size: 1.45rem;
+  font-weight: 750;
+}
+.sty-product-pin {
+  min-height: 44px;
+  background: var(--market-tint);
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  padding-inline: 12px;
+  color: var(--market-ink);
+  cursor: pointer;
+}
+body[data-sty-storefront="product"] #app .sty-product-buying .purchase-panel {
+  padding: 0;
+  border: 0;
+}
+.sty-product-specifications {
+  grid-column: 1 / -1;
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid var(--market-line);
+  border-radius: 14px;
+  background: white;
+}

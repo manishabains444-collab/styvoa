@@ -137,7 +137,35 @@
       visibility.disconnect();
       currentPanel = panel;
       shortcut.hidden = true;
-      if (panel) visibility.observe(panel);
+      if (!panel) return;
+      const layout = panel.closest('.detail');
+      const info = panel.parentElement;
+      const gallery = layout?.querySelector(':scope > section:first-child');
+      if (gallery && gallery !== info && info.parentElement === layout) {
+        const buying = create('aside', '', 'sty-product-buying');
+        buying.setAttribute('aria-label', 'Purchase and delivery');
+        const price = info.querySelector(':scope > .price');
+        if (price?.textContent.trim()) {
+          buying.append(create('p', price.textContent.trim(), 'sty-product-buying-price'));
+        }
+        const pin = document.querySelector('.sty-market-pin');
+        if (pin) {
+          const button = create('button', 'Check delivery PIN', 'sty-product-pin');
+          button.type = 'button';
+          button.addEventListener('click', () => pin.click());
+          buying.append(button);
+        }
+        const specifications = create('section', '', 'sty-product-specifications');
+        specifications.setAttribute('aria-label', 'Additional product details');
+        while (panel.nextElementSibling) specifications.append(panel.nextElementSibling);
+        buying.append(panel);
+        gallery.classList.add('sty-product-gallery');
+        info.classList.add('sty-product-details');
+        layout.classList.add('sty-product-layout');
+        layout.append(buying);
+        if (specifications.childElementCount) layout.append(specifications);
+      }
+      visibility.observe(panel);
     }
     new MutationObserver(watchPanel).observe(app, { childList: true, subtree: true });
     watchPanel();
