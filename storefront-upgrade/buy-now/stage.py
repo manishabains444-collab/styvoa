@@ -9,6 +9,8 @@ EARLY = "styvoa-checkout-early-choice-v18.js"
 MAIN = "styvoa-checkout-fast-picker-v19.js"
 EARLY_NEW = "styvoa-checkout-early-choice-v20.js"
 MAIN_NEW = "styvoa-checkout-fast-picker-v20.js"
+PRODUCT = "storefront-stock-status-0302fb0dc5acf0ce.js"
+PRODUCT_NEW = "styvoa-product-direct-checkout-v14.js"
 
 
 def replace(source, old, new):
@@ -47,6 +49,23 @@ def main(source):
         const bar=e('div',undefined,'sty-pay-bar');bar.append(next);""")
 
 
+def stage_product(public):
+    page = public / "product.html"
+    html = page.read_text(encoding="utf-8")
+    updated = f'src="/{PRODUCT_NEW}"'
+    if html.count(updated) == 1 and (public / PRODUCT_NEW).is_file():
+        return
+    entry = re.compile(r'src="/' + re.escape(PRODUCT) + r'(?:\?[^"]*)?"')
+    matches = entry.findall(html)
+    if len(matches) != 1:
+        raise ValueError("Product page is not using the expected preview storefront module")
+    source = (public / PRODUCT).read_text(encoding="utf-8")
+    old = "action('Buy Now',()=>{location.assign('/cart.html?buy='+encodeURIComponent(p.id)+'&qty='+qty)}"
+    new = old.replace("/cart.html?buy=", "/checkout.html?buy=")
+    (public / PRODUCT_NEW).write_text(replace(source, old, new), encoding="utf-8")
+    page.write_text(replace(html, matches[0], updated), encoding="utf-8")
+
+
 def stage(public):
     page = public / "checkout.html"
     html = page.read_text(encoding="utf-8")
@@ -60,6 +79,7 @@ def stage(public):
     html = replace(html, "</head>", f'<style id="sty-buy-now">\n{css}</style>\n</head>')
     first = early((public / EARLY).read_text(encoding="utf-8"))
     later = main((public / MAIN).read_text(encoding="utf-8"))
+    stage_product(public)
     (public / EARLY_NEW).write_text(first, encoding="utf-8")
     (public / MAIN_NEW).write_text(later, encoding="utf-8")
     page.write_text(html, encoding="utf-8")
