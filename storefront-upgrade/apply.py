@@ -3,6 +3,7 @@
 
 import argparse
 from html import escape
+import json
 from pathlib import Path
 import re
 from urllib.parse import urlencode
@@ -37,6 +38,7 @@ def transform(source, page, css):
     source = re.sub(re.escape(START) + r".*?" + re.escape(END), "", source, flags=re.S)
     source = re.sub(r'<style id="sty-marketplace">.*?</style>\n?', "", source, flags=re.S)
     source = re.sub(r'<script defer src="/sty-marketplace-catalog-v1\.js"></script>', "", source)
+    source = re.sub(r'<script defer src="/sty-marketplace-browse-v2\.js"></script>', "", source)
     markers = ('id="sty-market-header"', "</head>", "</body>")
     if any(marker not in source for marker in markers):
         raise ValueError(f"{page}.html does not match the current Styvoa Hosting layout")
@@ -63,7 +65,17 @@ def transform(source, page, css):
             raise ValueError("shop.html is missing the current instant catalog")
         source = re.sub(r'<script[^>]+src="/styvoa-shop-refine-v19\.js[^"]*"[^>]*></script>', "", source)
         source = source.replace("</body>", '<script defer src="/sty-marketplace-catalog-v1.js"></script></body>', 1)
+    if page != "payment":
+        source = source.replace("</body>", '<script defer src="/sty-marketplace-browse-v2.js"></script></body>', 1)
     return source
+
+
+def search_names(shop):
+    snapshot = re.search(r'<script type="application/json" id="sty-v3-data">(.*?)</script>', shop, re.S)
+    if snapshot is None:
+        raise ValueError("shop.html is missing its public catalog snapshot")
+    rows = json.loads(snapshot[1])
+    return sorted({row["name"].strip() for row in rows if isinstance(row.get("name"), str) and row["name"].strip()})
 
 
 def main():
@@ -77,6 +89,10 @@ def main():
         path = public / f"{page}.html"
         changes[path] = transform(path.read_text(encoding="utf-8"), page, css)
     changes[public / "sty-marketplace-catalog-v1.js"] = (ROOT / "catalog.js").read_text(encoding="utf-8")
+    changes[public / "sty-marketplace-browse-v2.js"] = (ROOT / "browse.js").read_text(encoding="utf-8")
+    changes[public / "sty-marketplace-search-v2.json"] = json.dumps(
+        search_names(changes[public / "shop.html"]), ensure_ascii=False,
+    )
     for path, contents in changes.items():
         temp = path.with_name(f".{path.name}.marketplace-tmp")
         temp.write_text(contents, encoding="utf-8")

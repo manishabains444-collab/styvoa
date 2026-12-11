@@ -91,3 +91,55 @@
   .sty-market-links a { padding-block: 9px; }
   .sty-catalog-tools { gap: 8px; }
 }
+.sty-market-pin {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  background: var(--market-sky);
+  color: var(--market-ink);
+  font: 600 13px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+.sty-market-delivery {
+  box-sizing: border-box;
+  width: min(430px, calc(100% - 32px));
+  border: 1px solid var(--market-line);
+  border-radius: 16px;
+  padding: 22px;
+  color: var(--market-ink);
+}
+.sty-market-delivery::backdrop { background: rgb(16 54 83 / 45%); }
+.sty-market-delivery h2 { margin: 0; }
+.sty-market-delivery label { display: block; font-weight: 600; }
+.sty-market-delivery input { display: block; width: 100%; }
+.sty-market-delivery button {
+  margin: 4px 8px 0 0;
+  padding: 8px 14px;
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--market-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.sty-market-delivery button[type="submit"] { background: var(--market-blue); color: white; }
+.sty-market-purchase { display: none; }
+@media (max-width: 600px) {
+  .sty-market-purchase:not([hidden]) {
+    display: block;
+    position: fixed;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 8;
+    padding: 10px 16px;
+    min-height: 44px;
+    background: var(--market-blue);
+    color: white;
+    border: 0;
+    border-radius: 10px;
+    font: 600 14px system-ui, sans-serif;
+    box-shadow: 0 3px 14px rgb(16 54 83 / 24%);
+  }
+}

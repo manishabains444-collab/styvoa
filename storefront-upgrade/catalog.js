@@ -85,6 +85,7 @@
 
     if (!searchInput?.isConnected) {
       searchInput = grid.parentElement.querySelector('input[type="search"]');
+      if (searchInput && state.has('q')) searchInput.value = state.get('q');
     }
     const terms = (searchInput?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     const cards = [...grid.children].filter(card => card.matches('a.card'));
