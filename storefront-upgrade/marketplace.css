@@ -1,0 +1,376 @@
+:root {
+  --market-ink: #192b3a;
+  --market-accent: #f1ba59;
+  --market-tint: #f7eddb;
+  --market-line: #e1d7c8;
+}
+#sty-market-header .market-top form {
+  border: 1px solid var(--market-line);
+  border-radius: 10px;
+  background: white;
+}
+@layer styvoa-market-colors {
+  body[data-sty-storefront] {
+    background: #faf6ef !important;
+    color: var(--market-ink) !important;
+  }
+  #sty-market-header .market-top {
+    background: #192b3a !important;
+    color: white !important;
+  }
+  #sty-market-header .market-top > a,
+  #sty-market-header .account-trigger,
+  #sty-market-header .account-trigger :is(small, strong) {
+    color: white !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  #sty-market-header .account-trigger { background: transparent !important; }
+  #sty-market-header .market-top form button,
+  body[data-sty-storefront] #app :is(button, a).action.primary {
+    background: var(--market-accent) !important;
+    color: var(--market-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  #sty-market-header .market-nav { background: var(--market-tint) !important; }
+  #sty-market-header .market-nav :is(a, button) {
+    color: var(--market-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+  #sty-market-header :focus-visible { outline: 2px solid #ac7115 !important; }
+}
+#sty-market-header :focus-visible,
+.sty-market-links a:focus-visible,
+.sty-catalog-tools :focus-visible {
+  outline: 2px solid #ac7115;
+  outline-offset: 3px;
+}
+.sty-market-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px max(16px, calc((100% - 1320px) / 2));
+  background: #fff;
+  border-bottom: 1px solid var(--market-line);
+}
+.sty-market-links a {
+  flex: none;
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font: 600 13px/1.4 system-ui, sans-serif;
+  color: var(--market-ink) !important;
+  text-decoration: none;
+}
+.sty-market-links a:hover,
+.sty-market-links [aria-current="page"] { background: var(--market-tint); }
+.sty-catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: end;
+  padding: 12px;
+  margin: 8px 0 14px;
+  background: var(--market-tint);
+  border-radius: 10px;
+  color: var(--market-ink);
+}
+.sty-catalog-tools label { display: grid; gap: 4px; flex: 1 1 140px; font-weight: 600; }
+.sty-catalog-tools select,
+.sty-catalog-tools button,
+.sty-market-more {
+  min-height: 44px;
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--market-ink);
+  padding: 7px 12px;
+  font: inherit;
+}
+.sty-market-more { display: block; margin: 14px auto; cursor: pointer; }
+.sty-market-more[hidden],
+#app .grid .sty-market-excluded,
+#app .grid .sty-market-beyond-page { display: none !important; }
+[data-sty-storefront="shop"] #app .grid > .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+[data-sty-storefront="shop"] #app .grid > .card img {
+  aspect-ratio: 1;
+  object-fit: contain !important;
+  background: #f8f4ee;
+}
+@media (max-width: 600px) {
+  .sty-market-links { padding: 8px 12px; }
+  .sty-market-links a { padding-block: 9px; }
+  .sty-catalog-tools { gap: 8px; }
+}
+.sty-market-pin {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  background: var(--market-tint);
+  color: var(--market-ink);
+  font: 600 13px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+}
+.sty-market-delivery {
+  box-sizing: border-box;
+  width: min(430px, calc(100% - 32px));
+  border: 1px solid var(--market-line);
+  border-radius: 16px;
+  padding: 22px;
+  color: var(--market-ink);
+}
+.sty-market-delivery::backdrop { background: rgb(25 43 58 / 45%); }
+.sty-market-delivery h2 { margin: 0; }
+.sty-market-delivery label { display: block; font-weight: 600; }
+.sty-market-delivery input { display: block; width: 100%; }
+.sty-market-delivery button {
+  margin: 4px 8px 0 0;
+  padding: 8px 14px;
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--market-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.sty-market-delivery button[type="submit"] { background: var(--market-accent); color: var(--market-ink); }
+.sty-market-purchase { display: none; }
+@media (max-width: 600px) {
+  .sty-market-purchase:not([hidden]) {
+    display: block;
+    position: fixed;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 8;
+    padding: 10px 16px;
+    min-height: 44px;
+    background: var(--market-accent);
+    color: var(--market-ink);
+    border: 0;
+    border-radius: 10px;
+    font: 600 14px system-ui, sans-serif;
+    box-shadow: 0 3px 14px rgb(25 43 58 / 24%);
+  }
+}
+
+body[data-sty-storefront] {
+  background: #faf6ef;
+}
+.sty-home-shopping {
+  width: min(1320px, calc(100% - 32px));
+  margin: 20px auto;
+  padding: clamp(14px, 2.3vw, 28px);
+  color: var(--market-ink);
+  background: white;
+  border: 1px solid var(--market-line);
+  border-radius: 14px;
+}
+.sty-home-shopping > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.sty-home-shopping h2 { margin: 0; }
+.sty-home-shopping nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+}
+.sty-home-shopping nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 12px;
+  min-height: 48px;
+  background: var(--market-tint);
+  border-radius: 8px;
+  color: var(--market-ink);
+  text-decoration: none;
+  font-weight: 650;
+}
+.sty-home-shopping nav a:hover { box-shadow: inset 0 0 0 1px var(--market-accent); }
+body[data-sty-storefront] #app :is(.cart-summary, .purchase-panel) {
+  background: white;
+  border: 1px solid var(--market-line);
+  border-radius: 12px;
+}
+body[data-sty-storefront] #app :is(button, a).action.primary {
+  background: var(--market-accent);
+  color: var(--market-ink);
+  min-height: 44px;
+}
+body[data-sty-storefront] #app :is(button, a).action.primary:disabled {
+  opacity: .55;
+}
+body[data-sty-storefront="shop"] #app .card {
+  border: 1px solid var(--market-line);
+  background: white;
+}
+body[data-sty-storefront="shop"] #app .card .info {
+  padding: 12px;
+}
+body[data-sty-storefront="shop"] #app .card .price {
+  color: var(--market-ink);
+  font-size: 1.08rem;
+  font-weight: 750;
+}
+@media (min-width: 900px) {
+  body[data-sty-storefront="shop"] #app #instant-catalog:has(> .sty-catalog-tools) {
+    display: grid;
+    grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 20px;
+  }
+  body[data-sty-storefront="shop"] #instant-catalog > * { grid-column: 2; }
+  body[data-sty-storefront="shop"] #instant-catalog > .sty-catalog-tools {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: start;
+    display: grid;
+    background: white;
+    border: 1px solid var(--market-line);
+    margin: 0;
+  }
+  body[data-sty-storefront="shop"] #app #instant-catalog > .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(185px, 100%), 1fr)) !important;
+  }
+  body[data-sty-storefront] #app .cart-layout > aside.cart-summary {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
+}
+
+@layer styvoa-product-layout {
+  body[data-sty-storefront="product"] #app .sty-product-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: clamp(14px, 2vw, 28px) !important;
+    align-items: start;
+  }
+
+  @media (min-width: 1000px) {
+    body[data-sty-storefront="product"] #app {
+      max-width: 1440px !important;
+    }
+    body[data-sty-storefront="product"] #app .sty-product-layout {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(210px, .64fr) !important;
+    }
+    .sty-product-buying {
+      position: sticky;
+      top: 16px;
+    }
+  }
+}
+.sty-product-gallery,
+.sty-product-buying {
+  padding: clamp(12px, 1.6vw, 22px);
+  border: 1px solid var(--market-line);
+  border-radius: 14px;
+  background: white;
+}
+.sty-product-gallery .main-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.sty-product-gallery .thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sty-product-gallery .thumbs button[aria-pressed="true"] {
+  outline: 2px solid var(--market-ink);
+  outline-offset: 1px;
+}
+.sty-product-details h1 {
+  font-size: clamp(1.45rem, 2.4vw, 2.25rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sty-product-buying-price {
+  margin: 0 0 8px;
+  color: var(--market-ink);
+  font-size: 1.45rem;
+  font-weight: 750;
+}
+.sty-product-pin {
+  min-height: 44px;
+  background: var(--market-tint);
+  border: 1px solid var(--market-line);
+  border-radius: 8px;
+  padding-inline: 12px;
+  color: var(--market-ink);
+  cursor: pointer;
+}
+body[data-sty-storefront="product"] #app .sty-product-buying .purchase-panel {
+  padding: 0;
+  border: 0;
+}
+.sty-product-specifications {
+  grid-column: 1 / -1;
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid var(--market-line);
+  border-radius: 14px;
+  background: white;
+}
+
+.sty-product-specifications {
+  padding-inline: 0;
+  margin-top: 14px;
+  border: 0;
+  border-top: 1px solid var(--market-line);
+  border-radius: 0;
+  background: transparent;
+}
+.sty-related-products {
+  margin: 28px 0 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--market-line);
+}
+.sty-related-products h2 { margin: 0 0 12px; }
+.sty-related-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(150px, 18%);
+  gap: 12px;
+  padding: 3px 3px 12px;
+  overflow-x: auto;
+  list-style: none;
+  margin: 0;
+  scroll-snap-type: x proximity;
+}
+.sty-related-rail li { min-width: 0; scroll-snap-align: start; }
+.sty-related-rail a {
+  display: grid;
+  gap: 8px;
+  height: 100%;
+  padding: 10px;
+  background: white;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  color: var(--market-ink);
+  text-decoration: none;
+}
+.sty-related-rail a:hover { text-decoration: underline; }
+.sty-related-rail img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+@media (max-width: 999px) {
+  .sty-product-details { display: contents; }
+  .sty-product-gallery { order: 1; }
+  .sty-product-summary { order: 2; }
+  .sty-product-buying { order: 3; }
+  .sty-product-specifications { order: 4; }
+}

@@ -1,0 +1,24 @@
+#app .sty-pay-picker {
+  display: grid;
+  gap: 10px;
+}
+#app .sty-payment-content {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid var(--market-line, #ddd);
+  border-radius: 14px;
+  background: #fff;
+}
+#app .sty-pay-option:has(input:checked) {
+  outline: 2px solid #a86e13;
+  outline-offset: -2px;
+  background: #fff5e4;
+}
+#app .sty-pay-option:focus-within {
+  outline: 2px solid #a86e13;
+  outline-offset: -2px;
+}
+#app .sty-pay-bar button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
