@@ -8,6 +8,7 @@
   let limit = pageSize;
   let framePending = false;
   let resultsGrid;
+  let searchInput;
   const originalOrder = new WeakMap();
   let nextPosition = 0;
   const state = new URLSearchParams(location.search);
@@ -82,6 +83,10 @@
     if (filters.parentElement !== grid.parentElement) grid.before(filters, status);
     if (more.previousElementSibling !== grid) grid.after(more);
 
+    if (!searchInput?.isConnected) {
+      searchInput = grid.parentElement.querySelector('input[type="search"]');
+    }
+    const terms = (searchInput?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     const cards = [...grid.children].filter(card => card.matches('a.card'));
     const ordered = cards.map(card => {
       if (!originalOrder.has(card)) originalOrder.set(card, nextPosition++);
@@ -100,6 +105,7 @@
     }
 
     let matches = 0;
+    let stockPending = false;
     for (const { card, price } of ordered) {
       const priceMatches = budget.value === 'all'
         || (price !== null && {
@@ -109,9 +115,14 @@
         }[budget.value]);
       const stock = card.querySelector('.sty-stock, .stock-label, .stock-status')?.textContent.trim() || '';
       const inStock = /\bin stock\b|^\d+\s+(?:left|available)\b/i.test(stock) && !/out of stock/i.test(stock);
-      const accepted = priceMatches && (availability.value === 'all' || inStock);
+      const searchText = (card.dataset.search || card.querySelector('h2,h3')?.textContent || '').toLowerCase();
+      const queryMatches = terms.every(term => searchText.includes(term));
+      const accepted = queryMatches && priceMatches && (availability.value === 'all' || inStock);
       const externallyHidden = card.hidden || card.style.display === 'none'
         || card.classList.contains('sty-shop-price-hidden');
+      if (!externallyHidden && queryMatches && priceMatches && !inStock && !/out of stock/i.test(stock)) {
+        stockPending = true;
+      }
       const visible = accepted && !externallyHidden;
       if (visible) matches++;
       card.classList.toggle('sty-market-excluded', !accepted);
@@ -119,7 +130,9 @@
     }
 
     const message = matches ? `Showing ${Math.min(matches, limit)} of ${matches} products on this page`
-      : cards.length ? 'No products match these filters.' : '';
+      : availability.value === 'ready' && stockPending
+        ? 'Stock is pending verification. Choose All products to browse the catalog.'
+        : cards.length ? 'No products match these filters.' : '';
     if (status.textContent !== message) status.textContent = message;
     more.hidden = matches <= limit;
   }
