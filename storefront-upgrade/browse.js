@@ -131,6 +131,47 @@
     const visibility = new IntersectionObserver(([entry]) => {
       if (entry.target === currentPanel) shortcut.hidden = entry.isIntersecting;
     }, { threshold: 0.15 });
+    function addRelatedProducts(layout, category) {
+      const snapshot = document.getElementById('sty-final-catalog') || document.getElementById('sty-v3-data');
+      const currentId = params.get('id');
+      let catalog;
+      try { catalog = JSON.parse(snapshot?.textContent || '[]'); } catch { return; }
+      if (!Array.isArray(catalog) || !category) return;
+      const matches = catalog.filter(row => {
+        if (!row || row.id === currentId || typeof row.name !== 'string' ||
+            typeof row.id !== 'string' || !/^[a-zA-Z0-9_-]{1,150}$/.test(row.id)) return false;
+        const terms = String(row.search || '').toLowerCase();
+        const name = row.name.toLowerCase();
+        const department = terms.startsWith(name) ? terms.slice(name.length).trim() : '';
+        return department === category || department.startsWith(category + ' ');
+      }).slice(0, 8);
+      if (!matches.length) return;
+
+      const related = create('section', '', 'sty-related-products');
+      const title = create('h2', 'Related products');
+      title.id = 'sty-related-heading';
+      related.setAttribute('aria-labelledby', title.id);
+      const rail = create('ul', '', 'sty-related-rail');
+      for (const product of matches) {
+        const item = create('li');
+        const link = create('a');
+        link.href = '/product.html?' + new URLSearchParams({ id: product.id });
+        if (/^\/catalog-thumbs\/[a-zA-Z0-9_.-]+$/.test(product.image || '')) {
+          const photo = create('img');
+          photo.src = product.image;
+          photo.alt = '';
+          photo.loading = 'lazy';
+          photo.decoding = 'async';
+          link.append(photo);
+        }
+        link.append(create('span', product.name));
+        item.append(link);
+        rail.append(item);
+      }
+      related.append(title, rail);
+      layout.after(related);
+    }
+
     function watchPanel() {
       const panel = target();
       if (panel === currentPanel) return;
@@ -158,12 +199,17 @@
         const specifications = create('section', '', 'sty-product-specifications');
         specifications.setAttribute('aria-label', 'Additional product details');
         while (panel.nextElementSibling) specifications.append(panel.nextElementSibling);
+        const category = info.querySelector(':scope > p.muted')?.textContent.trim().toLowerCase();
         buying.append(panel);
+        const summary = create('div', '', 'sty-product-summary');
+        while (info.firstChild) summary.append(info.firstChild);
+        info.append(summary);
+        if (specifications.childElementCount) info.append(specifications);
         gallery.classList.add('sty-product-gallery');
         info.classList.add('sty-product-details');
         layout.classList.add('sty-product-layout');
         layout.append(buying);
-        if (specifications.childElementCount) layout.append(specifications);
+        addRelatedProducts(layout, category);
       }
       visibility.observe(panel);
     }
