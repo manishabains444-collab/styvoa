@@ -6,14 +6,19 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 PICKER = "styvoa-payment-picker-v12.js"
-CANDIDATE = "styvoa-payment-direct-v13.js"
+HANDOFF = "styvoa-payment-handoff-v13.js"
+CANDIDATE = "styvoa-payment-direct-v14.js"
 START = "const f=document.createElement('form');f.method='POST';f.action=hashEndpoint+'?action=launch';"
 END = "document.body.append(f);f.submit()"
 
 
 def stage(public):
     payment = public / "payment.html"
-    source = (public / PICKER).read_text(encoding="utf-8")
+    page = payment.read_text(encoding="utf-8")
+    handoff = f'src="/{HANDOFF}"' in page
+    already_staged = f'src="/{CANDIDATE}"' in page
+    base = HANDOFF if handoff or (already_staged and (public / HANDOFF).is_file()) else PICKER
+    source = (public / base).read_text(encoding="utf-8")
     if source.count(START) != 1:
         raise ValueError("Expected PayU launch handler not found in the current v12 picker")
     start = source.index(START)
@@ -21,9 +26,12 @@ def stage(public):
     if end - start > 600 or "'?action=launch'" not in source[start:end]:
         raise ValueError("Unexpected PayU launch handler")
     replacement = (ROOT / "prepare-payment.js").read_text(encoding="utf-8").strip()
-    picker = source[:start] + replacement + source[end:]
-    page = payment.read_text(encoding="utf-8")
-    original = 'src="/' + PICKER + '"'
+    legacy = source[start:end]
+    picker = source[:start] + (
+        "if (['upi','card','banking'].includes(draft.payuPreference)) {\n"
+        + replacement + "\n} else {" + legacy + "} "
+    ) + source[end:]
+    original = 'src="/' + base + '"'
     patched = 'src="/' + CANDIDATE + '"'
     if page.count(original) + page.count(patched) != 1:
         raise ValueError("Unexpected payment.html script entry")
