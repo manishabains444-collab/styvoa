@@ -40,7 +40,7 @@ function confirmSwitch(refs) {
     panel.setAttribute('role','group');
     panel.setAttribute('aria-label','Previous orders');
     panel.append(el('strong','Before you switch accounts'),
-      el('p', refs ? 'Save these order references for support. These orders will not move to your Google account.'
+      el('p', refs ? 'Save these order references for support. These orders will not move to the other account.'
         : 'We could not check earlier orders. Switching may remove access to them. Save any order references first.'));
     if (refs) {
       const list=el('ul');
@@ -48,7 +48,7 @@ function confirmSwitch(refs) {
       for (const ref of refs) list.append(el('li',ref));
       panel.append(list);
     }
-    const proceed=button('Sign in to my Google account',()=>finish(true));
+    const proceed=button('Continue sign-in',()=>finish(true));
     const stay=button('Stay here',()=>finish(false));
     for (const b of [proceed,stay]) {
       b.type='button';

@@ -1,0 +1,21 @@
+<div class="sty-or">or</div>
+<form id="mail-login" method="post" action="/account.html">
+  <label for="sty-email">Email address</label>
+  <input id="sty-email" type="email" required autocomplete="username" maxlength="254" placeholder="you@example.com">
+  <div id="sty-pass-step" hidden>
+    <label for="sty-password">Styvoa password</label>
+    <input id="sty-password" type="password" disabled autocomplete="current-password" maxlength="128">
+    <small id="sty-pass-hint">Use your Styvoa password. Never enter your Gmail password here.</small>
+    <button type="button" id="sty-reset">Forgot password?</button>
+  </div>
+  <div id="sty-code-step" hidden>
+    <label for="sty-code">6-digit email code</label>
+    <input id="sty-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled>
+    <small>Check your inbox and spam folder. The code expires in 5 minutes.</small>
+    <button id="sty-resend" type="button">Send a new code</button>
+  </div>
+  <p id="sty-mail-message" role="status" aria-live="polite"></p>
+  <button type="submit" id="sty-continue">Continue</button>
+  <button type="button" id="sty-mode">Create a Styvoa account</button>
+  <button type="button" hidden id="sty-back">Use another email</button>
+</form>

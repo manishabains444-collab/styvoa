@@ -1,0 +1,13 @@
+#login .sty-or{display:flex;align-items:center;gap:12px;margin:16px 0;color:#56616a;font-size:14px}
+#login .sty-or:before,#login .sty-or:after{content:"";background:#dadde1;height:1px;flex:1}
+#login #mail-login{display:block!important;padding:0!important;background:white!important;border:0!important;box-shadow:none!important;margin:0!important}
+#login #mail-login [hidden]{display:none!important}
+#login #mail-login label{display:block;font:600 15px/1.5 Arial,sans-serif;color:#152434;margin:10px 0 4px}
+#login #mail-login input{display:block!important;width:100%!important;box-sizing:border-box;padding:10px 12px!important;border:1px solid #79838b!important;border-radius:7px!important;background:white!important;color:#151b22!important;min-height:46px;font:16px Arial,sans-serif}
+#login #mail-login input:focus{outline:3px solid #a5e2ed!important}
+#login #sty-code{letter-spacing:.45em;text-align:center}
+#login #mail-login small,#login #sty-mail-message{display:block;color:#3c4b58;font:14px/1.4 Arial,sans-serif;margin:8px 0;overflow-wrap:anywhere}
+#login #mail-login #sty-mail-message:empty{display:none}
+#login #mail-login button{width:100%!important;min-height:42px;padding:8px!important;border:none!important;background:white!important;color:#006681!important;font:600 14px Arial,sans-serif!important;cursor:pointer}
+#login #mail-login #sty-continue{margin-top:12px;border-radius:30px!important;color:#111820!important;background:#ffd814!important;min-height:46px}
+#login #mail-login button:disabled{opacity:.58}

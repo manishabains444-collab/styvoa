@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Publish only the existing Styvoa Hosting site, from its verified V34 or V35 folder.
+# Publish only the existing Styvoa Hosting site, from its verified V34, V35 or V36 folder.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 test -f firebase.json && test -f public/admin.html || { echo 'Use the existing site directory'; exit 1; }
 node "$dir/test.cjs"
+node "$dir/otp/test.cjs"
+login_url="${1:-}"
+if [[ -n "$login_url" && ! "$login_url" =~ ^https://script\.google\.com/macros/s/[A-Za-z0-9_-]{20,}/exec$ ]]; then
+  echo 'Expected your separate login Apps Script /exec URL'; exit 1
+fi
 node "$dir/../secure-checkout/recovery.test.cjs"
 site="$PWD"
 tmp=$(mktemp -d)
@@ -25,18 +30,28 @@ p.write_text(json.dumps({'hosting':hosting}))
 PY
 manifest=v34
 if grep -q 'src="/styvoa-account-v35.js"' public/account.html; then manifest=v35; fi
+if grep -q 'src="/styvoa-account-v36.js"' public/account.html; then manifest=v36; fi
 (cd public && sha256sum -c "$dir/$manifest.sha256")
 python3 "$dir/stage.py" public
-for file in styvoa-checkout-secure-v35.js styvoa-account-v36.js; do
+account=styvoa-account-v36.js
+if [[ -n "$login_url" ]]; then
+  curl -fsSL --max-time 30 "$login_url" -o readiness.json
+  python3 "$dir/otp/stage.py" public "$login_url" readiness.json
+  account=styvoa-account-v37.js
+elif [[ $manifest == v36 ]]; then
+  echo 'Google login V36 already installed. Configure email sender before publishing V37.'
+  exit 1
+fi
+for file in styvoa-checkout-secure-v35.js "$account"; do
   node --input-type=module --check <"public/$file"
 done
 firebase deploy --only hosting --project styvoa --config firebase.json
-for file in checkout.html account.html styvoa-checkout-secure-v35.js styvoa-account-v36.js; do
-  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=36" -o "$file"
+for file in checkout.html account.html styvoa-checkout-secure-v35.js "$account"; do
+  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=37" -o "$file"
   cmp "$file" "public/$file" || { echo "Published but live verification failed for $file"; exit 1; }
 done
 # Keep future deployments from the same Cloud Shell folder on the new entry points.
-for file in styvoa-checkout-secure-v35.js styvoa-account-v36.js checkout.html account.html; do
+for file in styvoa-checkout-secure-v35.js "$account" checkout.html account.html; do
   cp "public/$file" "$site/public/$file"
 done
-echo 'V36 account and checkout files verified on https://styvoa.web.app'
+echo "$account and checkout files verified on https://styvoa.web.app"
