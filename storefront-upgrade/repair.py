@@ -28,7 +28,7 @@ for page in ('shop', 'product', 'checkout', 'payment', 'account', 'cart', 'index
             raise ValueError('Check shop catalog script')
     if page == 'product':
         additions.append('<style>body:has(#sty-v3-preview) #sty-final-preview{display:none!important}</style>')
-    if page == 'account' and 'id="sty-guest-check"' not in html:
+    if page == 'account' and 'id="sty-guest-check"' not in html and 'id="sty-login-v35"' not in html:
         anchor = 'Already ordered as a guest?</summary>'
         if anchor not in html:
             raise ValueError('Check guest account section')

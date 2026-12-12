@@ -75,7 +75,7 @@ async function openDirectPayU(draft, pc, payuPreference, total, user, bank, onSi
                      "if(!resumePayU&&!busy&&!editedAddress&&addressUnchanged&&step===0)chooseAddress(addressRows[0]||null,true);")
     page = public / "checkout.html"
     html = page.read_text(encoding="utf-8")
-    entries = [f'src="/{name}"' for name in (BASE, *PREVIOUS, NEXT)]
+    entries = [f'src="/{name}"' for name in (BASE, *PREVIOUS, NEXT, "styvoa-checkout-secure-v35.js")]
     present = [entry for entry in entries if entry in html]
     if len(present) != 1 or html.count(present[0]) != 1:
         raise ValueError("Expected v20 checkout entry")

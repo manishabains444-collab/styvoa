@@ -1,0 +1,31 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const read = name => require('node:fs').readFileSync(__dirname+'/'+name,'utf8');
+const destination = vm.runInNewContext(read('login.js').split('const destination =')[0]+';checkoutDestination',{URLSearchParams});
+assert.equal(destination('?next=checkout&buy=test&qty=3'),'/checkout.html?buy=test&qty=3');
+assert.equal(destination('?next=checkout&qty=50&buy=x'),'/checkout.html');
+assert.equal(destination('?next=checkout&buy=//example.org&qty=1'),'/checkout.html');
+assert.equal(destination('?next=https://example.org'),'');
+assert.equal(destination('?next=design-payment'),'');
+(async()=>{
+  let target;
+  const context = {
+    checkoutAuth:{authStateReady:async()=>{},currentUser:null},
+    URLSearchParams, app:{replaceChildren(){}}, linkTo(){},
+    location:{replace:path=>target=path},buySelection:()=>({id:'test',qty:3})
+  };
+  const gate=vm.runInNewContext(read('gate.js')+';({requireLogin,memberUid})',context);
+  for(const user of [null,{isAnonymous:true,uid:'a'}]){
+    context.checkoutAuth.currentUser=user;
+    await assert.rejects(gate.memberUid());
+    assert.equal(await gate.requireLogin(),false);
+    assert.equal(target,'/account.html?next=checkout&buy=test&qty=3');
+  }
+  context.buySelection=()=>null;
+  await gate.requireLogin();
+  assert.equal(target,'/account.html?next=checkout');
+  context.checkoutAuth.currentUser={uid:'customer',isAnonymous:false};
+  assert.equal(await gate.memberUid(),'customer');
+  assert.equal(await gate.requireLogin(),true);
+  console.log('Login and return path tests passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

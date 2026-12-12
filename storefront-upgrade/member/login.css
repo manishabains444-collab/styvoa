@@ -1,0 +1,11 @@
+body[data-sty-storefront="account"] main :is(#login,#account)[hidden]{display:none!important}
+body[data-sty-storefront="account"] main:has(#login:not([hidden])){max-width:440px!important;margin:clamp(16px,5vh,52px) auto!important;box-sizing:border-box;padding:0 16px!important}
+body[data-sty-storefront="account"] main #login:not([hidden]){background:#fff!important;border:1px solid #d5d9d9!important;border-radius:12px!important;padding:clamp(20px,5vw,32px)!important;margin:0!important}
+#login .login-brand{color:#131921!important;font:800 25px Arial,sans-serif!important;letter-spacing:-1px}
+#login .login-brand:after{content:".";color:#e58a00}
+#login #signin-title{font:500 28px/1.2 Arial,sans-serif!important;letter-spacing:-.6px!important;color:#101820!important}
+#login .login-intro,#login .login-help{font:15px/1.5 Arial,sans-serif!important;color:#394552!important}
+body[data-sty-storefront="account"] #login button#google{background:#ffd814!important;border:1px solid #f2c200!important;border-radius:28px!important;color:#131921!important;width:100%!important;min-height:48px!important;cursor:pointer;font:600 16px Arial,sans-serif!important}
+#login #google:disabled{opacity:.7}
+#login .login-help{border-top:1px solid #ddd;margin:24px 0 0;padding:16px 0 0;font-size:14px!important}
+#login .login-help a{display:block;padding:6px 0;color:#006b85!important}
