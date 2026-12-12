@@ -45,3 +45,24 @@ assert.equal(destination('?next=design-payment'),'');
   assert.equal(await previousReferences('a'),null);
   console.log('Existing Google account history checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+function visit(search,hash,users) {
+  const js=read('login.js');
+  const element={replaceChildren(){},querySelector(){return {}}};
+  let target='';
+  const ctx={URLSearchParams,location:{search,hash,replace:path=>target=path},
+    window:{addEventListener(){}},check:{},document:{},$:()=>element,notice(){},el(){},generation:0,profileRead:0,
+    getToken:()=>({then:()=>({catch(){}})})};
+  const display=vm.runInNewContext(js.slice(0,js.indexOf("$('google').onclick"))+';displayAccount',ctx);
+  for(const u of users)display(u);
+  return target;
+}
+const member={uid:'customer',isAnonymous:false};
+assert.equal(visit('','',[null,member]),'/shop.html');
+assert.equal(visit('','#profile',[{isAnonymous:true},member]),'/shop.html');
+assert.equal(visit('','',[member]),'');
+assert.equal(visit('','',[null]),'');
+assert.equal(visit('','#orders',[null,member]),'');
+assert.equal(visit('?next=design-payment','',[null,member]),'');
+assert.equal(visit('?next=checkout&buy=xyz&qty=2','',[null,member]),'/checkout.html?buy=xyz&qty=2');
+console.log('Shop login and intentional account visits passed');

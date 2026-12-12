@@ -74,6 +74,8 @@ function confirmSwitch(refs) {
 }
 window.addEventListener('pagehide',()=>closeSwitch?.(false));
 
+// A restored member opening Account must still be able to view their profile.
+let sawLogin = false;
 function displayAccount(u) {
   closeSwitch?.(false);
   const g = ++generation;
@@ -91,6 +93,7 @@ function displayAccount(u) {
   $('login').hidden = true;
   notice('');
   if (!u || u.isAnonymous) {
+    sawLogin = true;
     $('login').hidden = false;
     return;
   }
@@ -99,6 +102,12 @@ function displayAccount(u) {
     location.replace(destination);
     return;
   }
+  if (sawLogin && new URLSearchParams(location.search).get('next') !== 'design-payment'
+      && !['#orders','#addresses','#shopping-lists','#create-list','#logout'].includes(location.hash)) {
+    location.replace('/shop.html');
+    return;
+  }
+  sawLogin = false;
   $('account').hidden = false;
   $('profile').textContent = [u.displayName,u.email].filter(Boolean).join(' · ');
   $('memberDetails').hidden = false;

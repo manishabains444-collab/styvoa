@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish only the existing Styvoa Hosting site, from its verified V34, V35 or V36 folder.
+# Publish only the existing Styvoa Hosting site, from its verified V34 through V38 folder.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 test -f firebase.json && test -f public/admin.html || { echo 'Use the existing site directory'; exit 1; }
@@ -31,23 +31,32 @@ PY
 manifest=v34
 if grep -q 'src="/styvoa-account-v35.js"' public/account.html; then manifest=v35; fi
 if grep -q 'src="/styvoa-account-v36.js"' public/account.html; then manifest=v36; fi
+for version in 37 38; do
+  if grep -q "src=\"/styvoa-account-v$version.js\"" public/account.html; then manifest=v$version; fi
+done
 (cd public && sha256sum -c "$dir/$manifest.sha256")
-python3 "$dir/stage.py" public
-account=styvoa-account-v36.js
-if [[ -n "$login_url" ]]; then
-  curl -fsSL --max-time 30 "$login_url" -o readiness.json
-  python3 "$dir/otp/stage.py" public "$login_url" readiness.json
-  account=styvoa-account-v37.js
-elif [[ $manifest == v36 ]]; then
-  echo 'Google login V36 already installed. Configure email sender before publishing V37.'
-  exit 1
+if [[ $manifest == v37 || $manifest == v38 ]]; then
+  python3 "$dir/shop-login.py" public
+  account=styvoa-account-v38.js
+else
+  python3 "$dir/stage.py" public
+  account=styvoa-account-v36.js
+  if [[ -n "$login_url" ]]; then
+    curl -fsSL --max-time 30 "$login_url" -o readiness.json
+    python3 "$dir/otp/stage.py" public "$login_url" readiness.json
+    python3 "$dir/shop-login.py" public
+    account=styvoa-account-v38.js
+  elif [[ $manifest == v36 ]]; then
+    echo 'Google login V36 already installed. Configure email sender before publishing V37.'
+    exit 1
+  fi
 fi
 for file in styvoa-checkout-secure-v35.js "$account"; do
   node --input-type=module --check <"public/$file"
 done
 firebase deploy --only hosting --project styvoa --config firebase.json
 for file in checkout.html account.html styvoa-checkout-secure-v35.js "$account"; do
-  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=37" -o "$file"
+  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=38" -o "$file"
   cmp "$file" "public/$file" || { echo "Published but live verification failed for $file"; exit 1; }
 done
 # Keep future deployments from the same Cloud Shell folder on the new entry points.
