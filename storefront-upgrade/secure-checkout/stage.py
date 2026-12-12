@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js")
-NEXT = "styvoa-checkout-secure-v24.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js")
+NEXT = "styvoa-checkout-secure-v25.js"
 
 
 def replace(source, old, new):
