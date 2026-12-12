@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js")
-NEXT = "styvoa-checkout-secure-v26.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js")
+NEXT = "styvoa-checkout-secure-v27.js"
 
 
 def replace(source, old, new):
@@ -29,7 +29,8 @@ def stage(public):
     prepare = replace(prepare, "const callback = hashEndpoint + '?action=return&ref=' + params.udf1;",
                       "const callback = hashEndpoint + '?action=return&ref=' + params.udf1 + (preview ? '&site=preview' : '');")
     prepare = replace(prepare, "form.method = 'POST';", "form.method = 'POST';\nform.target = '_self';")
-    helper = """
+    status_helper = (ROOT / "status.js").read_text()
+    helper = status_helper + """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';
 async function openDirectPayU(draft, pc, payuPreference, total, user, onSigning) {
   const hashEndpoint = DIRECT_PAYU_ENDPOINT;
@@ -55,7 +56,7 @@ async function openDirectPayU(draft, pc, payuPreference, total, user, onSigning)
       linkTo('Review your cart','/cart.html','action primary'),linkTo('View orders','/account.html#orders','action'));
     return;
   }""")
-    source = replace(source, "  function drawSummary(){", "  function drawSummary(){\n    refreshPayment();")
+    source = replace(source, "    if(step===2&&reviewActions)summary.append(reviewActions);", "    refreshPayment();")
     source = replace(source, "    status.textContent='Checking delivery…';",
                      "    checkingPin=true;refreshPayment();status.textContent='Checking delivery…';")
     source = replace(source, "    catch(err){if(id===seq)status.textContent=err.message;return false}",
@@ -82,13 +83,20 @@ async function openDirectPayU(draft, pc, payuPreference, total, user, onSigning)
                             m[0] + " https://secure.payu.in", html, count=1)
     if count != 1:
         raise ValueError("Checkout form policy missing")
+    # Hosted checkout may redirect the POST to PayU's payment-options page.
+    form_policy = re.search(r'form-action [^;"]+', html)[0]
+    destination = "https://api.payu.in/public/"
+    if destination not in form_policy.split():
+        html = replace(html, form_policy, form_policy + " " + destination)
     payment_page = public / "payment.html"
     payment_html = payment_page.read_text(encoding="utf-8")
-    new_payment = "styvoa-payment-direct-v16.js"
+    new_payment = "styvoa-payment-direct-v17.js"
     if not payment.rstrip().endswith("start();"):
         raise ValueError("Unexpected payment bootstrap")
-    payment = payment.rstrip()[:-len("start();")] + (ROOT / "payment-route.js").read_text()
-    payment_html, n = re.subn(r'src="/styvoa-payment-direct-v(?:15|16)\.js"',
+    payment = (payment.rstrip()[:-len("start();")] + "\n" + status_helper +
+               "\nconst STATUS_ENDPOINT = '" + matches[0] + "';\n" +
+               (ROOT / "payment-route.js").read_text())
+    payment_html, n = re.subn(r'src="/styvoa-payment-direct-v(?:15|16|17)\.js"',
                               f'src="/{new_payment}"', payment_html)
     if n != 1:
         raise ValueError("Expected the direct PayU payment module")

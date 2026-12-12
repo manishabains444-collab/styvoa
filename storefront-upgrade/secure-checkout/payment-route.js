@@ -1,7 +1,6 @@
 // Old links can lead here before payment. Only a matching return may verify payment.
 function routePayment() {
   const query = new URLSearchParams(location.search);
-  const status = query.get('payu');
   const draft = readDraft();
   if (query.has('ref') || query.has('payu')) {
     if (!paymentReturnDraft()) {
@@ -10,11 +9,9 @@ function routePayment() {
         linkTo('View orders','/account.html#orders','action primary'));
       return;
     }
-    if (status === 'success') return start();
-    app.replaceChildren(e('h1','Payment not confirmed'),
-      e('p','Check your order before trying again. Reference: ' + draft.requestId),
-      linkTo('Check payment status','/payment.html?payu=success&ref=' + draft.requestId,'action primary'),
-      linkTo('View orders','/account.html#orders','action'));
+    // A return flag is never proof of payment. Verify both outcomes.
+    document.title = 'Order payment | Styvoa';
+    renderPaymentStatus(app, draft, STATUS_ENDPOINT);
     return;
   }
   const direct = buySelection();

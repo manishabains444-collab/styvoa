@@ -83,7 +83,23 @@
     const matches = address => canResumeOrder(pending, lines) &&
       Object.keys(address).every(key => address[key] === pending.address[key]) &&
       pending.quote.delivery === quote?.delivery && pending.quote.days === quote?.days;
+    // Keep one submit button. Its form association also works in the order summary.
+    form.id = 'sty-delivery-payment';
+    next.setAttribute('form',form.id);
+    const paymentSlot = e('div');
+    next.before(paymentSlot);
+    next.style.setProperty('width','100%','important');
+    const desktop = window.matchMedia('(min-width: 900px)');
+    function placePaymentButton() {
+      if (desktop.matches) {
+        if (next.parentElement !== summary) summary.prepend(next);
+      } else if (next.parentElement !== form) {
+        paymentSlot.after(next);
+      }
+    }
+    desktop.addEventListener('change', placePaymentButton);
     refreshPayment = () => {
+      placePaymentButton();
       if (busy) return;
       const ready = quote && quotedPin === inputs.pin.value.trim();
       const different = Boolean(pending && ready && !matches(values()));
@@ -97,8 +113,8 @@
         : 'Saved order. Check its status before retrying if you already attempted payment. ') + pending.requestId;
       next.disabled = !ready || checkingPin;
       next.textContent = checkingPin ? 'Checking delivery…' : !ready ? 'Check PIN to continue'
-        : payuPreference === 'upi' ? 'Open UPI QR'
-        : payuPreference === 'banking' ? 'Open Net Banking' : 'Choose a payment method';
+        : payuPreference === 'upi' ? 'Pay ' + price(subtotal() + quote.delivery) + ' with UPI QR'
+        : payuPreference === 'banking' ? 'Pay ' + price(subtotal() + quote.delivery) + ' by Net Banking' : 'Choose a payment method';
     };
     form.addEventListener('input', event => {
       if (event.target !== confirmNew && event.target.name !== 'styPayChoice') confirmNew.checked = false;
@@ -120,14 +136,12 @@
       drawSummary();
       let leaving = false;
       try {
-        const started = performance.now();
-        const elapsed = () => Math.round((performance.now() - started) / 1000) + 's';
         const [[fresh, control, payu], identity] = await Promise.all([
           preflight(address.pin),
           stySourceDeadline(prepareIdentity(), 10000),
         ]);
         checks = null;
-        status.textContent = 'Delivery checked in ' + elapsed() + '.';
+        status.textContent = 'Delivery verified.';
         if (fresh.delivery !== quote.delivery || fresh.days !== quote.days) {
           confirmNew.checked = false;
           quote = fresh;
@@ -165,33 +179,34 @@
           pending = { requestId, address, items: lines.map(line => ({ ...line })), quote, live: true, method: 'payu' };
         }
         saveDraft({ ...pending, payuPreference });
-        const savedAt = elapsed();
-        status.textContent = 'Order ready in ' + savedAt + '. Requesting secure payment…';
-        next.textContent = 'Checking payment session…';
+        status.textContent = 'Order saved. Preparing secure payment…';
+        next.textContent = 'Connecting to PayU…';
         await openDirectPayU(pending, payu, payuPreference, total, identity.user, () => {
-          next.textContent = 'Requesting PayU signature…';
+          next.textContent = payuPreference === 'upi' ? 'Opening UPI QR…' : 'Opening Net Banking…';
         });
         leaving = true;
-        next.textContent = 'Opening PayU…';
-        const handoffNotice = e('section', undefined, 'sty-payu-handoff-notice');
-        const handoffStatus = e('p');
-        handoffStatus.setAttribute('role', 'status');
-        const timing = 'Order ready in ' + savedAt + '. PayU form submitted at ' + elapsed() + '. ';
         status.textContent = '';
-        handoffStatus.textContent = timing;
-        handoffNotice.append(handoffStatus);
-        form.after(handoffNotice);
-        function showStatus() {
-          if (handoffNotice.querySelector('a')) return;
-          next.textContent = 'PayU is taking longer than expected';
-          handoffStatus.textContent = timing + 'Check your saved order before trying to pay again.';
-          const statusUrl = '/payment.html?' + new URLSearchParams({payu:'success',ref:pending.requestId});
-          handoffNotice.append(linkTo('Check payment status', statusUrl, 'action'));
+        const notice = e('section');
+        form.after(notice);
+        let shown = false;
+        function showStatus(blocked) {
+          if (shown) return;
+          shown = true;
+          next.textContent = blocked ? 'Payment redirect blocked' : 'Check payment status below';
+          renderPaymentStatus(notice, pending, DIRECT_PAYU_ENDPOINT);
+          notice.scrollIntoView({block:'nearest'});
         }
-        const timer = setTimeout(showStatus, 12000);
-        window.addEventListener('pagehide', () => clearTimeout(timer), {once:true});
+        const timer = setTimeout(() => showStatus(false), 12000);
+        const violation = event => {
+          if (event.effectiveDirective === 'form-action' && event.disposition === 'enforce') showStatus(true);
+        };
+        document.addEventListener('securitypolicyviolation', violation);
+        window.addEventListener('pagehide', () => {
+          clearTimeout(timer);
+          document.removeEventListener('securitypolicyviolation', violation);
+        }, {once:true});
         window.addEventListener('pageshow', ev => {
-          if (ev.persisted) showStatus();
+          if (ev.persisted) showStatus(false);
         }, {once:true});
       } catch (error) {
         checks = null;

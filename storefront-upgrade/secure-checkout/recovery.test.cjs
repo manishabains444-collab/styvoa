@@ -23,7 +23,7 @@ function route({search='', direct=null, cart=[], valid=false, saved=draft}) {
     location:{search,replace:url=>result=url},readDraft:()=>saved,
     buySelection:()=>direct, readCart:()=>cart, paymentReturnDraft:()=>valid?saved:null,
     checkoutURL:(url,line)=>url+(line?'?buy='+line.id+'&qty='+line.qty:''),
-    start:()=>result='verify',app:{replaceChildren:title=>result=title},
+    document:{},STATUS_ENDPOINT:'mock',renderPaymentStatus:()=>result='verify',app:{replaceChildren:title=>result=title},
     e:(tag,text)=>text,linkTo:()=>null
   };
   vm.runInNewContext(read('payment-route.js'),context);
@@ -35,5 +35,5 @@ assert.equal(route({}),'/checkout.html?buy=x&qty=1');
 assert.equal(route({saved:null}),'No items selected');
 assert.equal(route({search:'?payu=success&ref=unknown'}),'Check your order');
 assert.equal(route({search:'?payu=success&ref='+draft.requestId,valid:true}),'verify');
-assert.equal(route({search:'?payu=failure&ref='+draft.requestId,valid:true}),'Payment not confirmed');
+assert.equal(route({search:'?payu=failure&ref='+draft.requestId,valid:true}),'verify');
 console.log('Checkout and payment recovery tests passed');
