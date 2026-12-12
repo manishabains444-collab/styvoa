@@ -29,3 +29,19 @@ assert.equal(destination('?next=design-payment'),'');
   assert.equal(await gate.requireLogin(),true);
   console.log('Login and return path tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+(async()=>{
+  const code=read('login.js');
+  assert.ok(!code.includes('Check your last payment below'));
+  const context={setTimeout,clearTimeout,window:{addEventListener(){}},db:{},collection:()=>{},where:()=>{},query:()=>{}};
+  const {previousReferences,confirmSwitch}=vm.runInNewContext(
+    code.slice(code.indexOf('async function previousReferences'),code.indexOf('function displayAccount'))+
+    ';({previousReferences,confirmSwitch})',context);
+  context.getDocsFromServer=async()=>({docs:[]});
+  assert.equal(await confirmSwitch(await previousReferences('a')),true);
+  context.getDocsFromServer=async()=>({docs:[{id:'ref',data:()=>({live:true})}]});
+  assert.deepEqual(Array.from(await previousReferences('a')),['ref']);
+  context.getDocsFromServer=async()=>{throw Error('offline')};
+  assert.equal(await previousReferences('a'),null);
+  console.log('Existing Google account history checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -16,5 +16,5 @@ node --check public/sty-marketplace-catalog-v34.js
 node "$dir/../member/test.cjs"
 python3 "$dir/../member/stage.py" public
 node --input-type=module --check <public/styvoa-checkout-secure-v35.js
-node --input-type=module --check <public/styvoa-account-v35.js
+node --input-type=module --check <public/styvoa-account-v36.js
 firebase hosting:channel:deploy storefront-upgrade --config "$config" --project styvoa --expires 7d

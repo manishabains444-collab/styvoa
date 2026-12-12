@@ -17,13 +17,13 @@ def between(src, left, right, new):
 
 account = 'account-profile-0bccf610528200e6.js'
 checkout = 'styvoa-checkout-secure-v34.js'
-newaccount = 'styvoa-account-v35.js'
+newaccount = 'styvoa-account-v36.js'
 newcheckout = 'styvoa-checkout-secure-v35.js'
 a = (public/account).read_text()
 a = once(a, 'signInWithPopup,linkWithPopup', 'signInWithPopup,signInWithCredential,linkWithPopup')
 a = between(a, "$('google').onclick=", 'let savedProfile=', (root/'login.js').read_text())
 a = between(a, 'onAuthStateChanged(auth,async u=>', 'import {onIdTokenChanged', 'onAuthStateChanged(auth,displayAccount);\n')
-h = (public/'account.html').read_text()
+h = (public/'account.html').read_text().replace('styvoa-account-v35.js',newaccount)
 if 'id="sty-login-v35"' not in h:
     h = once(h, '</head>', '<style id="sty-login-v35">'+(root/'login.css').read_text()+'</style></head>')
     h = between(h, '<a class="guest-shop"', '</section>', """<p class="login-help"><a href="/payment.html?check=saved">Check last payment in this tab</a><a href="/help.html">Need help signing in?</a></p>""")
@@ -59,4 +59,4 @@ if 'signInAnonymously' in c or 'Guest checkout' in c or 'Shop as a guest' in h o
     raise ValueError('Guest flow still present')
 for name,data in [(newaccount,a),(newcheckout,c),('account.html',h),('checkout.html',page)]:
     (public/name).write_text(data)
-print('V35 signed-in checkout staged')
+print('V36 login and signed-in checkout staged')

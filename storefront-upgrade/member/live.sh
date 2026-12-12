@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish only the existing Styvoa Hosting site, from its verified V34 folder.
+# Publish only the existing Styvoa Hosting site, from its verified V34 or V35 folder.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 test -f firebase.json && test -f public/admin.html || { echo 'Use the existing site directory'; exit 1; }
@@ -23,18 +23,20 @@ if not hosting.get('cleanUrls') and not any(r.get('source')=='/shop' for r in ho
     hosting['redirects'].insert(0,{'source':'/shop','destination':'/shop.html','type':302})
 p.write_text(json.dumps({'hosting':hosting}))
 PY
-(cd public && sha256sum -c "$dir/v34.sha256")
+manifest=v34
+if grep -q 'src="/styvoa-account-v35.js"' public/account.html; then manifest=v35; fi
+(cd public && sha256sum -c "$dir/$manifest.sha256")
 python3 "$dir/stage.py" public
-for file in styvoa-checkout-secure-v35.js styvoa-account-v35.js; do
+for file in styvoa-checkout-secure-v35.js styvoa-account-v36.js; do
   node --input-type=module --check <"public/$file"
 done
 firebase deploy --only hosting --project styvoa --config firebase.json
-for file in checkout.html account.html styvoa-checkout-secure-v35.js styvoa-account-v35.js; do
-  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=35" -o "$file"
+for file in checkout.html account.html styvoa-checkout-secure-v35.js styvoa-account-v36.js; do
+  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=36" -o "$file"
   cmp "$file" "public/$file" || { echo "Published but live verification failed for $file"; exit 1; }
 done
 # Keep future deployments from the same Cloud Shell folder on the new entry points.
-for file in styvoa-checkout-secure-v35.js styvoa-account-v35.js checkout.html account.html; do
+for file in styvoa-checkout-secure-v35.js styvoa-account-v36.js checkout.html account.html; do
   cp "public/$file" "$site/public/$file"
 done
-echo 'V35 account and checkout files verified on https://styvoa.web.app'
+echo 'V36 account and checkout files verified on https://styvoa.web.app'

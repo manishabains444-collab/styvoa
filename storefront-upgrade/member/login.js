@@ -15,7 +15,67 @@ if (destination) {
     'Continue with Google to choose your delivery address and payment method.';
 }
 
+// Only a previous anonymous session colliding with an existing Google UID needs this check.
+async function previousReferences(uid) {
+  let timer;
+  try {
+    const orders = getDocsFromServer(query(collection(db,'checkout_requests'),where('uid','==',uid)));
+    const result = await Promise.race([orders,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('History check timed out')),6000);
+    })]);
+    return result.docs.filter(d=>d.data().live !== false).map(d=>d.id);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+let closeSwitch = null;
+function confirmSwitch(refs) {
+  if (refs?.length === 0) return Promise.resolve(true);
+  return new Promise(resolve=>{
+    const panel = el('div');
+    panel.id='order-switch';
+    panel.setAttribute('role','group');
+    panel.setAttribute('aria-label','Previous orders');
+    panel.append(el('strong','Before you switch accounts'),
+      el('p', refs ? 'Save these order references for support. These orders will not move to your Google account.'
+        : 'We could not check earlier orders. Switching may remove access to them. Save any order references first.'));
+    if (refs) {
+      const list=el('ul');
+      list.style.cssText='overflow-wrap:anywhere;padding-left:18px;max-height:9rem;overflow:auto';
+      for (const ref of refs) list.append(el('li',ref));
+      panel.append(list);
+    }
+    const proceed=button('Sign in to my Google account',()=>finish(true));
+    const stay=button('Stay here',()=>finish(false));
+    for (const b of [proceed,stay]) {
+      b.type='button';
+      b.style.cssText='width:100%;min-height:44px;margin:5px 0';
+    }
+    function finish(value) {
+      clearTimeout(timer);
+      panel.remove();
+      $('google').hidden=false;
+      $('google').style.removeProperty('display');
+      closeSwitch=null;
+      resolve(value);
+    }
+    closeSwitch=finish;
+    const timer=setTimeout(()=>finish(false),120000);
+    panel.append(proceed,stay);
+    $('google').after(panel);
+    $('google').hidden=true;
+    $('google').style.setProperty('display','none','important');
+    stay.focus({preventScroll:true});
+    panel.scrollIntoView({block:'nearest'});
+  });
+}
+window.addEventListener('pagehide',()=>closeSwitch?.(false));
+
 function displayAccount(u) {
+  closeSwitch?.(false);
   const g = ++generation;
   user = u;
   editing = null;
@@ -73,10 +133,11 @@ $('google').onclick = async () => {
         if (error.code !== 'auth/credential-already-in-use') throw error;
         const credential = GoogleAuthProvider.credentialFromError(error);
         if (!credential || auth.currentUser?.uid !== previous.uid) throw error;
-        if (!confirm('This Google account already exists. Orders from this browser cannot be merged automatically. Switching accounts may remove access to them. Cancel to save your order reference first, or OK to sign in.')) {
-          notice('Sign-in cancelled. Check your last payment below before switching accounts.');
-          return;
-        }
+        const sameSession = () => auth.currentUser?.uid === previous.uid && auth.currentUser.isAnonymous;
+        control.textContent = 'Checking previous orders…';
+        const refs = await previousReferences(previous.uid);
+        if (!sameSession() || !await confirmSwitch(refs) || !sameSession()) return;
+        control.textContent = 'Signing in…';
         await signInWithCredential(auth,credential);
       }
     } else if (!previous) {
