@@ -47,6 +47,7 @@
     return control;
   }
 
+  filters.append(element('strong', 'Filters'));
   const sort = filter('Sort by', 'sort', [
     ['featured', 'Featured'], ['low', 'Price: low to high'], ['high', 'Price: high to low'],
   ]);
@@ -57,6 +58,12 @@
   const availability = filter('Availability', 'availability', [
     ['all', 'All products'], ['ready', 'In stock'],
   ]);
+
+  const reset = element('a', 'Clear filters');
+  const resetUrl = new URL(location.href);
+  for (const key of ['budget', 'sort', 'availability']) resetUrl.searchParams.delete(key);
+  reset.href = resetUrl.href;
+  filters.append(reset);
 
   const status = element('p');
   status.setAttribute('role', 'status');

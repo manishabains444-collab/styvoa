@@ -374,3 +374,211 @@ body[data-sty-storefront="product"] #app .sty-product-buying .purchase-panel {
   .sty-product-buying { order: 3; }
   .sty-product-specifications { order: 4; }
 }
+
+@layer sty-store {
+  body[data-sty-storefront] {
+    --market-ink:#101820; --market-accent:#ffd814; --market-line:#d5d9d9; --market-tint:#edf6fa;
+    margin:0!important; color:#0f1111!important; background:#fff!important; font:15px/1.45 Arial,sans-serif!important;
+  }
+  body[data-sty-storefront] :is(h1,h2,h3,button,input,select,a,p,label,small,strong) {
+    font-family:Arial,sans-serif!important; letter-spacing:normal!important;
+  }
+  body[data-sty-storefront] :is(.pocket-depts,.dept-shortcuts,.sty-home-shopping),
+  #sty-market-header [hidden], .sty-scroll-controls[hidden] {display:none!important}
+  #sty-market-header {margin:0!important; padding:0!important; width:100%!important; max-width:none!important; background:#131921!important}
+  #sty-market-header .market-top, #sty-market-header .market-nav {
+    display:flex!important; align-items:center!important; gap:18px!important; max-width:none!important;
+    padding:9px 2vw!important; margin:0!important; background:#131921!important;
+    color:white!important; min-height:0!important; width:100%!important; box-sizing:border-box!important
+  }
+  #sty-market-header .market-top > :is(a,button), #sty-market-header .account-trigger, #sty-market-header .market-nav :is(a,button) {
+    font-size:14px!important; color:white!important; -webkit-text-fill-color:white!important;
+    border:0!important; border-radius:2px!important; background:transparent!important;
+    padding:3px!important; min-height:0!important; line-height:1.25!important; text-decoration:none!important;
+    white-space:nowrap!important; width:auto!important; cursor:pointer!important; box-shadow:none!important
+  }
+  #sty-market-header .market-top > .market-brand {font-size:28px!important; font-weight:800!important;letter-spacing:-1.2px!important}
+  #sty-market-header .market-top > .market-brand::after {content:"."; color:#ffac34!important;-webkit-text-fill-color:#ffac34!important}
+  #sty-market-header .market-top > .sty-orders {display:grid!important}
+  #sty-market-header .market-top :is(.sty-orders,.account-trigger,.sty-basket) :is(small,strong,span) {
+    color:white!important; -webkit-text-fill-color:white!important; font-size:14px!important; line-height:1.22!important
+  }
+  #sty-market-header .market-top :is(.sty-orders,.account-trigger) small {font-size:12px!important}
+  #sty-market-header .market-top .sty-basket {display:flex!important;align-items:center!important; gap:5px!important}
+  .sty-basket svg {width:32px;height:30px}
+  #sty-market-header .market-top .sty-market-pin {font-weight:bold!important}
+  #sty-market-header .market-top .sty-market-pin::before {content:'⌖  ';font-size:19px}
+  #sty-market-header .market-top form {
+    display:flex!important;flex:1 1 auto!important;min-width:0!important; border:0!important; border-radius:5px!important;
+    overflow:hidden!important; height:42px!important; padding:0!important; margin:0!important; gap:0!important; background:white!important
+  }
+  #sty-market-header .market-top form:focus-within {outline:3px solid #ffad44!important}
+  #sty-market-header .market-top form :is(select,input,button) {
+    height:42px!important; min-height:0!important; min-width:0!important; margin:0!important; box-shadow:none!important;
+    border:0!important; border-radius:0!important; color:#15191f!important; -webkit-text-fill-color:#15191f!important;
+    padding:0 12px!important; font-size:14px!important; width:auto!important
+  }
+  #sty-market-header .market-top form input {background:white!important;flex:1 1 0!important; font-size:16px!important}
+  #sty-market-header .market-top form select {background:#eee!important;max-width:110px!important;border-right:1px solid #ccc!important}
+  #sty-market-header .market-top form button {background:#febd69!important; font-weight:bold!important}
+  #sty-market-header .market-nav {
+    padding:9px 2vw!important;background:#232f3e!important;overflow:auto!important;
+    flex-wrap:nowrap!important;justify-content:flex-start!important;scrollbar-width:none
+  }
+  #sty-market-header :is(a,button):hover {outline:1px solid currentColor!important}
+  .sty-market-links {padding:4px 2vw!important;gap:6px!important;justify-content:space-between;scrollbar-width:none}
+  .sty-market-links a {border:0!important;border-radius:0!important;color:#232f3e!important;font-weight:500!important}
+  .sty-market-links a:first-child {font-weight:700!important}
+  .sty-menu {
+    position:fixed!important; inset:0 auto 0 0!important; width:min(360px,91vw)!important;max-height:none!important;
+    height:100dvh!important; margin:0!important; padding:0 0 30px!important; border:0!important; border-radius:0!important;
+    background:white!important; box-sizing:border-box; overflow:auto
+  }
+  .sty-menu::backdrop {background:#0009}
+  .sty-menu > div {display:flex;align-items:center;justify-content:space-between;background:#232f3e;color:white;padding:12px 22px;font:bold 19px Arial}
+  .sty-menu > div button {background:transparent!important;color:white!important;-webkit-text-fill-color:white!important;font-size:28px!important;border:none!important;cursor:pointer}
+  .sty-menu h3 {margin:10px 0!important;padding:18px 24px 0!important;border-top:1px solid #ddd!important;color:#111!important}
+  .sty-menu a {display:block!important;padding:10px 24px!important;color:#111!important;text-decoration:none!important}
+  .sty-menu a:hover {background:#edf0f2!important}
+  body:is([data-sty-storefront=index],[data-sty-storefront=cart],[data-sty-storefront=checkout],[data-sty-storefront=payment]) {background:#eaeded!important}
+  #styvoa-classy-hero {display:grid!important;grid-template-columns:43% 57%!important;gap:0!important;padding:0!important;
+    max-width:1500px!important; margin:0 auto!important; background:#e2f2fa!important;border:none!important;border-radius:0!important;min-height:0!important}
+  #styvoa-classy-hero .studio-copy {padding:clamp(20px,3vw,54px)!important;align-self:center!important}
+  #styvoa-classy-hero #studio-heading {color:#101d31!important;font:bold clamp(32px,3.55vw,56px)/1.03 Arial!important;margin:0 0 12px!important}
+  #studio-heading em {font:inherit!important;color:#126381!important}
+  #styvoa-service-intro .sf-kicker {display:none!important}
+  #styvoa-service-intro .sf-summary {font:16px/1.4 Arial!important;margin:10px 0!important}
+  #styvoa-service-intro .sf-services {display:flex!important;flex-wrap:wrap!important;gap:12px!important;margin:15px 0!important}
+  #styvoa-service-intro .sf-services a {display:grid!important;min-height:0!important;padding:0!important;background:none!important;border:none!important;box-shadow:none!important}
+  #styvoa-service-intro .sf-services :is(span,a:last-child) {display:none!important}
+  #styvoa-service-intro .sf-services strong {font-size:15px!important}
+  #styvoa-service-intro .sf-primary, body[data-sty-storefront] #app :is(button,a).action.primary,
+  body[data-sty-storefront] #app .purchase-actions .action.secondary {
+    background:#ffd814!important;color:#111!important;-webkit-text-fill-color:#111!important;
+    border:none!important;border-radius:24px!important;padding:11px 20px!important;box-shadow:none!important; font-weight:600!important
+  }
+  body[data-sty-storefront] #app .purchase-actions .action.secondary {background:#ffa41c!important}
+  body[data-sty-storefront] #app .action:disabled {opacity:.55!important;cursor:not-allowed!important}
+  #styvoa-classy-hero .studio-view {min-height:0!important;position:relative!important}
+  #styvoa-room-feature:not([hidden]),#styvoa-room-feature img {width:100%!important;height:100%!important;object-fit:cover!important;border-radius:0!important;aspect-ratio:auto!important}
+  #styvoa-classy-hero .studio-toggle {position:absolute!important;right:16px!important;bottom:14px!important;left:auto!important;width:auto!important}
+  #styvoa-classy-hero .studio-design-panel {grid-column:1/-1!important;min-height:0!important;padding:10px 3%!important;background:white!important}
+  #sty-departments,.sty-related-products {background:white!important;margin:18px auto!important;padding:20px!important;width:96%!important;max-width:1460px!important;box-sizing:border-box}
+  #sty-departments .dept-head,.sty-related-products {display:flex!important;gap:14px;align-items:center;flex-wrap:wrap}
+  #sty-departments h2,.sty-related-products h2 {margin:0 auto 0 0!important;font:bold 22px Arial!important;color:#111!important}
+  #sty-departments .dept-grid,.sty-related-rail {display:flex!important; gap:16px!important; overflow-x:auto!important;scroll-snap-type:x proximity; width:100%;scrollbar-width:thin;padding:10px 0!important}
+  #sty-departments .dept-grid a,.sty-related-rail li {flex:0 0 clamp(126px,13vw,190px)!important;scroll-snap-align:start}
+  #sty-departments .dept-grid a {display:grid!important;gap:8px!important;background:white!important;text-align:center!important;align-content:start;padding:0!important;border:0!important;color:#162735!important}
+  #sty-departments .dept-grid img {width:100%!important;height:132px!important;object-fit:contain!important;border-radius:0!important}
+  .sty-scroll-controls button {border:1px solid #bcc3c9!important;background:white!important;color:#131921!important;border-radius:7px!important;width:38px!important;min-height:36px!important;padding:0!important;font-size:25px!important;margin:0 3px!important;cursor:pointer}
+  .sty-scroll-controls button:disabled {opacity:.4!important}
+  body[data-sty-storefront] #app :is(h1,h2,h3,.price,.sty-product-buying-price) {color:#0f1111!important}
+  body[data-sty-storefront] #app h1 {font-size:27px!important;line-height:1.23!important}
+  body[data-sty-storefront=product] #app .sty-product-details h1 {font-weight:500!important}
+  body[data-sty-storefront=product] #app .sty-product-gallery {background:white!important;border:none!important;padding:0!important}
+  .sty-product-buying {border-radius:8px!important;padding:17px!important}
+  .sty-product-buying .purchase-actions {display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
+  .sty-product-buying .purchase-actions button {width:100%!important}
+  .sty-crumbs {font-size:13px;margin:12px 0 20px;color:#565959}
+  .sty-crumbs a {color:#565959!important;text-decoration:none!important}
+  .sty-crumbs a:hover {text-decoration:underline!important}
+  .sty-catalog-tools {background:white!important;border-radius:0!important;box-shadow:none!important}
+  .sty-catalog-tools strong {font-size:18px}
+  body[data-sty-storefront=shop] #app .grid .card {border:1px solid #e4e6e8!important;border-radius:6px!important;box-shadow:none!important;background:#fff!important}
+  body[data-sty-storefront=shop] #app .grid .card img {object-fit:contain!important;background:#f8f8f8!important}
+  body[data-sty-storefront=shop] #app .grid .card :is(h2,h3) {font-size:16px!important;font-weight:500!important}
+  body[data-sty-storefront=shop] #app .grid .card .price {font:22px Arial!important}
+  body:is([data-sty-storefront=checkout],[data-sty-storefront=payment]) #sty-market-header .market-top > :not(.market-brand,.sty-check-title,.sty-basket),
+  body:is([data-sty-storefront=checkout],[data-sty-storefront=payment]) #sty-market-header .market-nav {display:none!important}
+  .sty-check-title {color:white!important;font-size:21px!important;margin:auto!important}
+  body:is([data-sty-storefront=checkout],[data-sty-storefront=cart]) #app {max-width:1250px!important;margin:20px auto!important;padding:0 16px!important;background:transparent!important}
+  body[data-sty-storefront=checkout] #app.sty-secure-checkout > h1 {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)}
+  body:is([data-sty-storefront=checkout],[data-sty-storefront=cart]) #app .cart-layout > * {
+    padding:clamp(12px,2vw,26px)!important;background:white!important;border:0!important;
+    border-radius:5px!important;box-shadow:none!important;min-width:0!important;box-sizing:border-box
+  }
+  body[data-sty-storefront=checkout] #app .sty-pay-group {display:grid!important;gap:8px!important;padding:12px!important;margin:18px 0!important;border:1px solid #d5d9d9!important;border-radius:8px!important}
+  body[data-sty-storefront=checkout] #app .sty-pay-group legend {font:bold 19px Arial!important;color:#111!important}
+  body[data-sty-storefront=checkout] #app .sty-pay-option {display:flex!important;align-items:center!important;gap:13px!important;padding:13px!important;cursor:pointer;border-radius:6px!important;border:1px solid #d5d9d9!important}
+  body[data-sty-storefront=checkout] #app .sty-pay-option:has(input:checked) {background:#fff8e7!important;border-color:#e69628!important}
+  .sty-pay-option input {width:18px!important;height:18px!important;accent-color:#007185}
+  .sty-pay-copy {display:grid;gap:2px}
+  .sty-pay-copy strong {color:#111!important}
+  .sty-pay-copy small {color:#565959!important}
+  @media(min-width:900px){
+    body:is([data-sty-storefront=checkout],[data-sty-storefront=cart]) #app .cart-layout {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(300px,31%)!important;align-items:start!important;gap:22px!important}
+  }
+  @media(max-width:950px){
+    #sty-market-header .market-top {gap:10px!important;flex-wrap:wrap!important}
+    #sty-market-header .market-top form {order:5!important;flex-basis:100%!important}
+    #sty-market-header .market-top .account-group {margin-left:auto!important}
+    #sty-market-header .market-top > .sty-orders {display:none!important}
+    #styvoa-classy-hero {grid-template-columns:1fr!important}
+    #styvoa-room-feature img {height:clamp(180px,43vw,310px)!important}
+    #styvoa-classy-hero .studio-copy {padding:18px!important}
+    .sty-check-title {font-size:17px!important}
+  }
+  @media(max-width:650px){
+    #sty-market-header .market-top > .market-brand {font-size:22px!important}
+    #sty-market-header .market-top .sty-market-pin {order:6!important;flex-basis:100%!important;text-align:left!important;padding:0 5px!important}
+    #sty-market-header .market-top form select {max-width:75px!important}
+    #sty-market-header .market-top form button {padding:0 8px!important}
+    #sty-market-header .market-top .account-trigger :is(small,strong) {font-size:11px!important}
+    #sty-market-header .market-top .sty-basket svg {width:22px}
+    #sty-market-header .market-nav {gap:13px!important;padding:6px 10px!important}
+    #sty-market-header .market-nav :is(a,button) {font-size:13px!important}
+    #sty-departments {padding:12px!important}
+    #sty-departments .dept-head a {display:none!important}
+    #sty-departments h2 {font-size:18px!important}
+    body:is([data-sty-storefront=checkout],[data-sty-storefront=cart]) #app .cart-layout {display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+    body[data-sty-storefront=checkout] #app .delivery-grid {grid-template-columns:1fr!important}
+    body[data-sty-storefront=shop] #app .grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+    .sty-check-title {font-size:15px!important}
+  }
+}
+@layer sty-store {
+  #sty-market-header .market-top > .market-brand {display:block!important;height:auto!important}
+  #sty-market-header .market-top .sty-basket {flex-direction:row!important; height:auto!important}
+  #sty-market-header .market-nav :is(a,button) {flex:0 0 auto!important;min-width:max-content!important}
+  #styvoa-classy-hero .studio-copy {background:#e2f2fa!important}
+  #styvoa-classy-hero .studio-view {display:block!important;grid-area:1/2/2/3!important;background:#e2f2fa!important;align-self:stretch!important;height:auto!important;overflow:hidden!important}
+  #styvoa-classy-hero .studio-design-panel {grid-row:2!important}
+  #styvoa-classy-hero .studio-design-panel > :is(div:first-child,small) {display:none!important}
+  #styvoa-classy-hero .studio-actions {margin:auto!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important}
+  #styvoa-room-feature:not([hidden]) {position:absolute!important;inset:0!important;display:block!important;min-height:0!important;margin:0!important;box-shadow:none!important}
+  #styvoa-room-feature img {display:block!important;max-height:none!important}
+  #styvoa-classy-hero #studio-heading { -webkit-text-fill-color:#101d31!important }
+  #styvoa-classy-hero #studio-heading em {margin:0!important;-webkit-text-fill-color:#126381!important;opacity:1!important}
+  #styvoa-classy-hero .studio-toggle {z-index:3!important}
+  #sty-market-header #cart-count:empty::after {content:'0'}
+  @media(max-width:950px){
+    #styvoa-classy-hero .studio-view {grid-area:2/1/3/2!important;min-height:clamp(180px,43vw,310px)!important}
+    #styvoa-classy-hero .studio-design-panel {grid-row:3!important}
+    #styvoa-classy-hero .studio-actions a {display:none!important}
+    #styvoa-classy-hero .studio-toggle {font-size:12px!important;bottom:6px!important;min-height:30px!important;padding:6px 9px!important}
+  }
+}
+@layer sty-store {
+  body[data-sty-storefront=checkout]:has(#app.sty-secure-checkout) #sty-final-preview {display:none!important}
+  body[data-sty-storefront=checkout] aside[style*="1100px"] {
+    margin:10px auto!important;border:none!important;background:transparent!important;
+    font-size:13px!important;max-width:1218px!important;padding:0 16px!important
+  }
+  body[data-sty-storefront=checkout] aside[style*="1100px"] p {display:inline!important;margin-left:6px!important}
+  #app.sty-secure-checkout .delivery-form {
+    margin:0!important;padding:0!important;border:none!important;box-shadow:none!important
+  }
+  #app.sty-secure-checkout .delivery-form h2, #app.sty-secure-checkout .cart-summary h2 {
+    margin:0 0 14px!important;font:bold 20px Arial!important
+  }
+  #app.sty-secure-checkout .delivery-grid {gap:10px 16px!important}
+  #app.sty-secure-checkout .delivery-field input {min-height:40px!important;height:40px!important;margin:4px 0 0!important}
+  #app.sty-secure-checkout .delivery-field {margin:0!important;font-size:14px!important;color:#161b20!important}
+  #app.sty-secure-checkout .cart-summary strong {display:block!important;border-top:1px solid #ddd!important;padding-top:12px!important;color:#111!important;font-size:19px!important}
+  #styvoa-classy-hero #studio-heading em {display:inline!important}
+  #styvoa-classy-hero .studio-copy #studio-heading {margin-bottom:12px!important}
+  #styvoa-room-feature:not([hidden]) img {position:absolute!important;inset:0!important;height:100%!important}
+  @media(max-width:650px) {
+    #app.sty-secure-checkout .delivery-form button[type=submit] {width:100%!important}
+  }
+}

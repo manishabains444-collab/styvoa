@@ -36,25 +36,12 @@ def category_navigation():
     )
 
 
-def home_shopping():
-    tiles = []
-    for label, department in DEPARTMENTS:
-        href = "/shop.html?" + urlencode({"department": department})
-        tiles.append(f'<a href="{escape(href)}">{escape(label)}<span aria-hidden="true">↗</span></a>')
-    return (
-        HOME_START + '<section class="sty-home-shopping" aria-labelledby="sty-home-shop-title">'
-        '<div><h2 id="sty-home-shop-title">Shop by department</h2>'
-        '<a href="/shop.html">Browse all products</a></div>'
-        '<nav aria-label="Browse shop departments">' + "".join(tiles) + "</nav></section>" + HOME_END
-    )
-
-
 def transform(source, page, css):
     source = re.sub(re.escape(HOME_START) + r".*?" + re.escape(HOME_END), "", source, flags=re.S)
     source = re.sub(re.escape(START) + r".*?" + re.escape(END), "", source, flags=re.S)
     source = re.sub(r'<style id="sty-marketplace">.*?</style>\n?', "", source, flags=re.S)
-    source = re.sub(r'<script defer src="/sty-marketplace-catalog-v1\.js"></script>', "", source)
-    source = re.sub(r'<script defer src="/sty-marketplace-browse-v2\.js"></script>', "", source)
+    source = re.sub(r'<script defer src="/sty-marketplace-catalog-v[12]\.js"></script>', "", source)
+    source = re.sub(r'<script defer src="/sty-marketplace-browse-v[23]\.js"></script>', "", source)
     markers = ('id="sty-market-header"', "</head>", "</body>")
     if any(marker not in source for marker in markers):
         raise ValueError(f"{page}.html does not match the current Styvoa Hosting layout")
@@ -76,20 +63,18 @@ def transform(source, page, css):
         source, count=1,
     )
     source = source.replace("</head>", f'<style id="sty-marketplace">\n{css}</style>\n</head>', 1)
-    if page == "index":
-        source, found = re.subn(
-            r'(<section\b[^>]*id="sty-departments"[^>]*>)',
-            lambda match: home_shopping() + match[0], source, count=1,
-        )
-        if not found:
-            raise ValueError("index.html is missing its department section")
+    source = source.replace("document.querySelector('.sty-search').addEventListener", "document.querySelector('.sty-search')?.addEventListener")
+    if page == "index" and 'id="sty-departments"' not in source:
+        raise ValueError("Missing department grid")
     if page == "shop":
         if 'id="instant-catalog"' not in source:
             raise ValueError("shop.html is missing the current instant catalog")
         source = re.sub(r'<script[^>]+src="/styvoa-shop-refine-v19\.js[^"]*"[^>]*></script>', "", source)
-        source = source.replace("</body>", '<script defer src="/sty-marketplace-catalog-v1.js"></script></body>', 1)
-    if page != "payment":
-        source = source.replace("</body>", '<script defer src="/sty-marketplace-browse-v2.js"></script></body>', 1)
+        source = source.replace("</body>", '<script defer src="/sty-marketplace-catalog-v2.js"></script></body>', 1)
+    source = source.replace("</body>", '<script defer src="/sty-marketplace-browse-v3.js"></script></body>', 1)
+    layer = '<style id="sty-layer-order">@layer sty-store;</style>'
+    source = source.replace(layer, "")
+    source = source.replace('<style id="sty-marketplace">', layer + '<style id="sty-marketplace">', 1)
     return source
 
 
@@ -111,8 +96,8 @@ def main():
     for page in PAGES:
         path = public / f"{page}.html"
         changes[path] = transform(path.read_text(encoding="utf-8"), page, css)
-    changes[public / "sty-marketplace-catalog-v1.js"] = (ROOT / "catalog.js").read_text(encoding="utf-8")
-    changes[public / "sty-marketplace-browse-v2.js"] = (ROOT / "browse.js").read_text(encoding="utf-8")
+    changes[public / "sty-marketplace-catalog-v2.js"] = (ROOT / "catalog.js").read_text(encoding="utf-8")
+    changes[public / "sty-marketplace-browse-v3.js"] = (ROOT / "browse.js").read_text(encoding="utf-8")
     changes[public / "sty-marketplace-search-v2.json"] = json.dumps(
         search_names(changes[public / "shop.html"]), ensure_ascii=False,
     )
