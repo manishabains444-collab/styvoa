@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js")
-NEXT = "styvoa-checkout-secure-v25.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js")
+NEXT = "styvoa-checkout-secure-v26.js"
 
 
 def replace(source, old, new):
@@ -31,11 +31,12 @@ def stage(public):
     prepare = replace(prepare, "form.method = 'POST';", "form.method = 'POST';\nform.target = '_self';")
     helper = """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';
-async function openDirectPayU(draft, pc, payuPreference, total, user) {
+async function openDirectPayU(draft, pc, payuPreference, total, user, onSigning) {
   const hashEndpoint = DIRECT_PAYU_ENDPOINT;
   const preview = location.origin === 'https://styvoa--storefront-upgrade-9jo48rcx.web.app';
   if (checkoutAuth.currentUser?.uid !== user.uid) throw Error('Your checkout session changed. Try again.');
   const idToken = await stySourceDeadline(user.getIdToken(), 8000);
+  onSigning();
   const address = draft.address;
   const params = {
     key: String(pc.key).trim(), txnid: draft.requestId.slice(0,25),
@@ -44,13 +45,24 @@ async function openDirectPayU(draft, pc, payuPreference, total, user) {
     email: String(address.email || '').trim(), udf1: draft.requestId,
   };
 """ + prepare + "\n}\n"
-    source = replace(source, "async function checkoutPage(products,db){", helper + "async function checkoutPage(products,db){")
-    source = replace(source, "  if(old?.requestId&&!old.complete){", """  const resumePayU=Boolean(direct&&old?.requestId&&!old.complete&&old.live===true&&old.method==='payu'&&old.address&&
-    Array.isArray(old.items)&&old.items.length===1&&old.items[0].id===direct.id&&old.items[0].qty===direct.qty);
-  if(old?.requestId&&!old.complete&&!resumePayU){""")
+    source = replace(source, "async function checkoutPage(products,db){",
+                     helper + (ROOT / "recovery.js").read_text() + "async function checkoutPage(products,db){")
+    source = replace(source, """  if(old?.requestId&&!old.complete){app.append(linkTo('Resume your payment',checkoutURL('/payment.html',direct),'action primary'));return}
+  if(!lines){app.append(linkTo('Review your cart','/cart.html'));return}""",
+                     """  const resumePayU = canResumeOrder(old, lines);
+  if (!lines) {
+    app.append(e('p','Check stock and quantities in your cart. You can check out with up to five different items.'),
+      linkTo('Review your cart','/cart.html','action primary'),linkTo('View orders','/account.html#orders','action'));
+    return;
+  }""")
+    source = replace(source, "  function drawSummary(){", "  function drawSummary(){\n    refreshPayment();")
+    source = replace(source, "    status.textContent='Checking delivery…';",
+                     "    checkingPin=true;refreshPayment();status.textContent='Checking delivery…';")
+    source = replace(source, "    catch(err){if(id===seq)status.textContent=err.message;return false}",
+                     "    catch(err){if(id===seq)status.textContent=err.message;return false}\n    finally{if(id===seq){checkingPin=false;refreshPayment()}}")
     source = replace(source, "  const saved=stored();", "  const saved=resumePayU?old.address:stored();")
     source = replace(source, "  go(payFirst&&!resumeDelivery?1:0);drawSummary();",
-                     (ROOT / "direct.js").read_text(encoding="utf-8") + "  go(direct?0:payFirst&&!resumeDelivery?1:0);drawSummary();")
+                     (ROOT / "direct.js").read_text(encoding="utf-8") + "  go(0);drawSummary();")
     source = replace(source, "if(!busy&&!editedAddress&&addressUnchanged&&step===0)chooseAddress(addressRows[0]||null,true);",
                      "if(!resumePayU&&!busy&&!editedAddress&&addressUnchanged&&step===0)chooseAddress(addressRows[0]||null,true);")
     page = public / "checkout.html"
@@ -70,6 +82,18 @@ async function openDirectPayU(draft, pc, payuPreference, total, user) {
                             m[0] + " https://secure.payu.in", html, count=1)
     if count != 1:
         raise ValueError("Checkout form policy missing")
+    payment_page = public / "payment.html"
+    payment_html = payment_page.read_text(encoding="utf-8")
+    new_payment = "styvoa-payment-direct-v16.js"
+    if not payment.rstrip().endswith("start();"):
+        raise ValueError("Unexpected payment bootstrap")
+    payment = payment.rstrip()[:-len("start();")] + (ROOT / "payment-route.js").read_text()
+    payment_html, n = re.subn(r'src="/styvoa-payment-direct-v(?:15|16)\.js"',
+                              f'src="/{new_payment}"', payment_html)
+    if n != 1:
+        raise ValueError("Expected the direct PayU payment module")
+    (public / new_payment).write_text(payment, encoding="utf-8")
+    payment_page.write_text(payment_html, encoding="utf-8")
     (public / NEXT).write_text(source, encoding="utf-8")
     for origin in ("https://script.google.com", "https://script.googleusercontent.com", "https://secure.payu.in"):
         tag = f'<link rel="preconnect" href="{origin}">'

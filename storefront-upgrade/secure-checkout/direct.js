@@ -1,4 +1,5 @@
-  if (direct) {
+  let refreshPayment = () => {}, checkingPin = false;
+  {
     app.querySelector('h1').textContent = 'Secure checkout';
     app.classList.add('sty-secure-checkout');
     progress.remove();
@@ -20,6 +21,7 @@
     inputs.pin.addEventListener('input', () => {
       clearTimeout(pinTimer);
       checks = null;
+      checkingPin = false;
       if (/^[1-9][0-9]{5}$/.test(inputs.pin.value)) {
         pinTimer = setTimeout(() => { if (!busy && !quote) void checkPin(); }, 300);
       }
@@ -55,7 +57,7 @@
       radio.addEventListener('change', () => {
         payuPreference = value;
         if (quote && quotedPin === inputs.pin.value.trim()) void preflight(quotedPin);
-        next.textContent = value === 'upi' ? 'Open UPI QR' : 'Open Net Banking';
+        refreshPayment();
         void prepareIdentity().then(({ user }) => user.getIdToken()).catch(() => {});
       });
       const copy = e('span', undefined, 'sty-pay-copy');
@@ -66,9 +68,43 @@
     check.type = 'button';
     form.insertBefore(methods, next);
     form.append(status);
-    const buttonText = 'Proceed securely';
-    next.textContent = buttonText;
-    let pending = resumePayU ? old : null;
+    let pending = old?.requestId && !old.complete ? old : null;
+    const historyNote = e('section');
+    const previous = e('p');
+    const confirmNew = e('input');
+    confirmNew.type = 'checkbox';
+    const consent = e('label');
+    consent.append(confirmNew, document.createTextNode(' I reviewed the updated total and want a separate order.'));
+    historyNote.setAttribute('aria-label','Saved order');
+    consent.style.setProperty('align-items','center');
+    confirmNew.style.setProperty('width','18px','important');
+    historyNote.append(previous, linkTo('View previous orders', '/account.html#orders', 'action'), consent);
+    form.insertBefore(historyNote, next);
+    const matches = address => canResumeOrder(pending, lines) &&
+      Object.keys(address).every(key => address[key] === pending.address[key]) &&
+      pending.quote.delivery === quote?.delivery && pending.quote.days === quote?.days;
+    refreshPayment = () => {
+      if (busy) return;
+      const ready = quote && quotedPin === inputs.pin.value.trim();
+      const different = Boolean(pending && ready && !matches(values()));
+      historyNote.hidden = !pending;
+      consent.hidden = !different;
+      consent.style.setProperty('display', different ? 'flex' : 'none', 'important');
+      confirmNew.required = different;
+      if (!different) confirmNew.checked = false;
+      if (pending) previous.textContent = (different
+        ? 'This checkout differs from the saved order. Check its status first if you already attempted payment. '
+        : 'Saved order. Check its status before retrying if you already attempted payment. ') + pending.requestId;
+      next.disabled = !ready || checkingPin;
+      next.textContent = checkingPin ? 'Checking delivery…' : !ready ? 'Check PIN to continue'
+        : payuPreference === 'upi' ? 'Open UPI QR'
+        : payuPreference === 'banking' ? 'Open Net Banking' : 'Choose a payment method';
+    };
+    form.addEventListener('input', event => {
+      if (event.target !== confirmNew && event.target.name !== 'styPayChoice') confirmNew.checked = false;
+      refreshPayment();
+    });
+    summary.addEventListener('change', () => { confirmNew.checked = false; refreshPayment(); });
     form.onsubmit = async event => {
       event.preventDefault();
       if (busy || !['upi', 'banking'].includes(payuPreference)) return;
@@ -93,6 +129,7 @@
         checks = null;
         status.textContent = 'Delivery checked in ' + elapsed() + '.';
         if (fresh.delivery !== quote.delivery || fresh.days !== quote.days) {
+          confirmNew.checked = false;
           quote = fresh;
           status.textContent = 'Delivery changed. Review the updated total before continuing.';
           return;
@@ -105,14 +142,18 @@
           throw Error('Your checkout session changed. Try again.');
         }
         const total = subtotal() + quote.delivery;
-        if (pending && (
-          Object.keys(address).some(key => address[key] !== pending.address[key]) ||
-          JSON.stringify(lines) !== JSON.stringify(pending.items) ||
-          pending.quote?.delivery !== quote.delivery || pending.quote?.days !== quote.days
-        )) {
-          throw Error('An order is already saved. Restore its delivery and item details to retry, or contact Styvoa with reference ' + pending.requestId + '.');
+        const active = readDraft();
+        if ((active?.requestId || '') !== (pending?.requestId || old?.requestId || '') ||
+            (pending && active?.complete)) {
+          throw Error('The saved order changed. Reload checkout and review your order.');
         }
-        if (!pending) {
+        if (!direct && !sameOrderLines(checkoutItems(products), lines)) {
+          throw Error('Your cart changed. Reload checkout to review the current items.');
+        }
+        if (!matches(address)) {
+          if (pending && (!confirmNew.checked || consent.hidden)) {
+            throw Error('Review the previous order and confirm the new total.');
+          }
           next.textContent = 'Saving order…';
           await saveNewAddress();
           const requestId = crypto.randomUUID().replaceAll('-', '');
@@ -126,8 +167,10 @@
         saveDraft({ ...pending, payuPreference });
         const savedAt = elapsed();
         status.textContent = 'Order ready in ' + savedAt + '. Requesting secure payment…';
-        next.textContent = 'Connecting to PayU…';
-        await openDirectPayU(pending, payu, payuPreference, total, identity.user);
+        next.textContent = 'Checking payment session…';
+        await openDirectPayU(pending, payu, payuPreference, total, identity.user, () => {
+          next.textContent = 'Requesting PayU signature…';
+        });
         leaving = true;
         next.textContent = 'Opening PayU…';
         const handoffNotice = e('section', undefined, 'sty-payu-handoff-notice');
@@ -152,7 +195,9 @@
         }, {once:true});
       } catch (error) {
         checks = null;
-        status.textContent = error.message || 'PayU could not open. Try again.';
+        status.textContent = error.name === 'TimeoutError'
+          ? 'The payment service took too long. Check your saved order before trying again.'
+          : error.message || 'PayU could not open. Try again.';
         if (pending) {
           status.append(' ', linkTo('Check saved order', '/account.html#orders', 'action'));
         }
@@ -161,7 +206,7 @@
           busy = false;
           form.inert = false;
           next.disabled = false;
-          next.textContent = buttonText;
+          refreshPayment();
           drawSummary();
         }
       }
