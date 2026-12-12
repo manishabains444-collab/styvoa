@@ -6,12 +6,15 @@ const headers={Origin:'https://styvoa--storefront-upgrade-9jo48rcx.web.app','CF-
 const order={key:'mock',txnid:ref.slice(0,25),udf1:ref,amount:'4290.00',firstname:'Demo',email:'qa@example.com',productinfo:'mock'};
 const run=()=>worker.fetch(new Request('https://example.invalid/qr',{headers,method:'POST',body:new URLSearchParams({...order,payuPreference:'upi',idToken:'mock'})}),env);
 let calls=0, amount='4290.00',valid=true;
-globalThis.fetch=async(url,{body})=>{
+let redirected=false;
+globalThis.fetch=async(url,{body,redirect})=>{
  if(url===env.SIGNER_URL+'?action=prepare'){
   const cb=env.SIGNER_URL+'?action=return&ref='+ref+'&site=preview';
   return Response.json({fields:{...order,surl:cb,furl:cb,notifyurl:env.SIGNER_URL+'?action=notify',hash:valid?'a'.repeat(128):'',phone:'6000000000',enforce_paymethod:'qr'}});
  }
  calls++;
+ assert.equal(redirect,'manual');
+ if(redirected) return new Response(null,{status:302,headers:{Location:'https://example.invalid/never-follow'}});
  assert.equal(url,'https://secure.payu.in/_payment');
  assert.equal(body.get('pg'),'UPI');
  assert.equal(body.get('bankcode'),'INTENT');
@@ -24,11 +27,16 @@ globalThis.fetch=async(url,{body})=>{
 assert.equal((await (await run()).json()).uri,'upi://pay?pa=test@mock&tr=mock&am=4290.00&cu=INR');
 headers['User-Agent']='Mobile';
 assert.equal((await run()).status,200);
+redirected=true;
+const blocked=await run();
+assert.equal(blocked.status,502);
+assert.deepEqual(await blocked.json(),{error:'payu_redirect'});
+redirected=false;
 amount='1.00';
 assert.equal((await run()).status,502);
 valid=false;
 assert.equal((await run()).status,422);
 headers.Origin='https://example.invalid';
 assert.equal((await run()).status,403);
-assert.equal(calls,3);
+assert.equal(calls,4);
 console.log('QR mock tests passed');

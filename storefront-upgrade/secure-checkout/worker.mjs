@@ -8,7 +8,7 @@ export default {
   if (req.headers.get('Origin')!==site || new URL(req.url).pathname!=='/qr') return output({},403);
   const signer='https://script.google.com/macros/s/AKfycby2T0uJOylub5KzW3fLELnVO3mCqXrW3JZwUIu_ibQ2namAmXIt9IPDYAe4UcyfgEvs/exec';
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(signer)) return output({},503);
-  if (req.method==='GET') return output({version:29});
+  if (req.method==='GET') return output({version:29,workerRevision:30});
   if (req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded') ||
       Number(req.headers.get('content-length'))>10000) return output({},400);
   try {
@@ -31,10 +31,13 @@ export default {
    if(!f || keys.some(k=>order[k]!==f[k]) || f.surl!==cb || f.furl!==cb ||
       f.notifyurl!==signer+'?action=notify' || f.enforce_paymethod!=='qr' ||
       !/^[a-f0-9]{128}$/.test(f.hash||'') || !/^\+?[0-9]{10,15}$/.test(f.phone||'')) return output({error:'verify'},422);
-   const result=await fetch('https://secure.payu.in/_payment',{method:'POST',redirect:'error',
+   // Workers can reject redirect:'error' when constructing a Request.
+   // Never forward payment fields to a redirect target or follow a hosted checkout.
+   const result=await fetch('https://secure.payu.in/_payment',{method:'POST',redirect:'manual',
      signal:AbortSignal.timeout(12000),body:new URLSearchParams({...order,phone:f.phone,hash:f.hash,
       surl:cb,furl:cb,notifyurl:f.notifyurl,pg:'UPI',bankcode:'INTENT',txn_s2s_flow:'4',
       upiAppName:/Android|iPhone|Mobile/i.test(ua)?'MQR':'QR',s2s_client_ip:ip,s2s_device_info:ua.slice(0,512)})});
+   if(result.status>=300 && result.status<400) return output({error:'payu_redirect'},502);
    if(!result.ok) return output({error:'payu'},502);
    const json=await result.json();
    const value=json.result?.intentURIData ?? json.intentURIData;
