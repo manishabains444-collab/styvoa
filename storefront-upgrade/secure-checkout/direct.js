@@ -43,9 +43,26 @@
       }
       return identityTask;
     }
+    const bank = e('select');
+    bank.setAttribute('aria-label','Choose your bank');
+    bank.id = 'sty-bank-choice';
+    bank.add(new Option('Choose your bank',''));
+    for (const [code, name] of bankChoices) bank.add(new Option(name,code));
+    if (resumePayU && bankChoices.has(old.bankCode)) bank.value = old.bankCode;
+    const bankRow = e('div',undefined,'sty-bank-row');
+    bankRow.append(bank);
+    function toggleBank() {
+      const active = payuPreference === 'banking';
+      bank.disabled = !active;
+      bank.required = active;
+      bankRow.hidden = !active;
+    }
+    toggleBank();
+    bank.addEventListener('change', () => refreshPayment());
     for (const [value, title, description] of [
-      ['upi', 'Scan and pay with UPI', 'Open the QR code on PayU.'],
-      ['banking', 'Net Banking', 'Select your bank on PayU.'],
+      ['upi', 'UPI / Scan and pay', 'Use a UPI app or scan the QR code on PayU.'],
+      ['card', 'Credit or debit card', 'Enter your card details securely on PayU.'],
+      ['banking', 'Net Banking', 'Choose your bank below.'],
     ]) {
       const label = e('label', undefined, 'sty-pay-option');
       const radio = e('input');
@@ -56,6 +73,7 @@
       radio.checked = value === payuPreference;
       radio.addEventListener('change', () => {
         payuPreference = value;
+        toggleBank();
         if (quote && quotedPin === inputs.pin.value.trim()) void preflight(quotedPin);
         refreshPayment();
         void prepareIdentity().then(({ user }) => user.getIdToken()).catch(() => {});
@@ -64,6 +82,7 @@
       copy.append(e('strong', title), e('small', description));
       label.append(radio, copy);
       methods.append(label);
+      if (value === 'banking') methods.append(bankRow);
     }
     check.type = 'button';
     form.insertBefore(methods, next);
@@ -111,9 +130,12 @@
       if (pending) previous.textContent = (different
         ? 'This checkout differs from the saved order. Check its status first if you already attempted payment. '
         : 'Saved order. Check its status before retrying if you already attempted payment. ') + pending.requestId;
-      next.disabled = !ready || checkingPin;
+      const needsBank = payuPreference === 'banking' && !bankChoices.has(bank.value);
+      next.disabled = !ready || checkingPin || needsBank || !payuPreference;
       next.textContent = checkingPin ? 'Checking delivery…' : !ready ? 'Check PIN to continue'
-        : payuPreference === 'upi' ? 'Pay ' + price(subtotal() + quote.delivery) + ' with UPI QR'
+        : needsBank ? 'Choose your bank'
+        : payuPreference === 'card' ? 'Pay ' + price(subtotal() + quote.delivery) + ' by card'
+        : payuPreference === 'upi' ? 'Pay ' + price(subtotal() + quote.delivery) + ' with UPI'
         : payuPreference === 'banking' ? 'Pay ' + price(subtotal() + quote.delivery) + ' by Net Banking' : 'Choose a payment method';
     };
     form.addEventListener('input', event => {
@@ -123,7 +145,9 @@
     summary.addEventListener('change', () => { confirmNew.checked = false; refreshPayment(); });
     form.onsubmit = async event => {
       event.preventDefault();
-      if (busy || !['upi', 'banking'].includes(payuPreference)) return;
+      if (busy || !['upi', 'banking', 'card'].includes(payuPreference)) return;
+      const bankCode = payuPreference === 'banking' ? bank.value : '';
+      if (payuPreference === 'banking' && !bankChoices.has(bankCode)) return;
       const address = values();
       if (!quote || quotedPin !== address.pin) {
         if (await checkPin()) status.textContent = 'Review the delivery charge and total, then continue to PayU.';
@@ -178,11 +202,11 @@
           await setDoc(doc(db, 'checkout_requests', requestId), order);
           pending = { requestId, address, items: lines.map(line => ({ ...line })), quote, live: true, method: 'payu' };
         }
-        saveDraft({ ...pending, payuPreference });
+        saveDraft({ ...pending, payuPreference, bankCode });
         status.textContent = 'Order saved. Preparing secure payment…';
         next.textContent = 'Connecting to PayU…';
-        await openDirectPayU(pending, payu, payuPreference, total, identity.user, () => {
-          next.textContent = payuPreference === 'upi' ? 'Opening UPI QR…' : 'Opening Net Banking…';
+        await openDirectPayU(pending, payu, payuPreference, total, identity.user, bankCode, () => {
+          next.textContent = payuPreference === 'upi' ? 'Opening UPI…' : payuPreference === 'card' ? 'Opening card payment…' : 'Opening Net Banking…';
         });
         leaving = true;
         status.textContent = '';

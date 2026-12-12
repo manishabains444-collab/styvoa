@@ -37,3 +37,22 @@ assert.equal(route({search:'?payu=success&ref=unknown'}),'Check your order');
 assert.equal(route({search:'?payu=success&ref='+draft.requestId,valid:true}),'verify');
 assert.equal(route({search:'?payu=failure&ref='+draft.requestId,valid:true}),'verify');
 console.log('Checkout and payment recovery tests passed');
+
+const display = vm.runInNewContext(read('methods.js')+';payuDisplayFields');
+const signed = {amount:'4290.00',hash:'mock',txnid:'example',surl:'test',enforce_paymethod:'netbanking'};
+for (const code of ['PNBB','BBRB','162B','ICIB','HDFB','SBIB','other']) {
+  const result = display(signed,'banking',code);
+  assert.equal(result.enforce_paymethod,code === 'other' ? 'netbanking' : code);
+  assert.equal(result.hash,signed.hash);
+  assert.equal(result.amount,signed.amount);
+  assert.ok(!('drop_category' in result));
+}
+assert.throws(()=>display(signed,'banking',''));
+assert.throws(()=>display(signed,'banking','unknown'));
+assert.throws(()=>display(signed,'card',''));
+const upi = display({...signed,enforce_paymethod:'qr'},'upi','');
+assert.ok(!('enforce_paymethod' in upi));
+assert.ok(!/upi|qr/.test(upi.drop_category));
+assert.ok(upi.drop_category.includes('netbanking'));
+assert.equal(display({...signed,enforce_paymethod:'creditcard|debitcard'},'card','').enforce_paymethod,'creditcard|debitcard');
+console.log('Payment method checks passed');

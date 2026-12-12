@@ -1,0 +1,21 @@
+@layer sty-store {
+  #app.sty-secure-checkout #sty-delivery-payment .sty-pay-group {
+    gap:0!important;padding:0 14px 10px!important;border:1px solid #d5d9d9!important;
+  }
+  #app.sty-secure-checkout #sty-delivery-payment .sty-pay-group legend {
+    padding:6px!important;text-transform:none!important;font-size:18px!important;
+  }
+  #app.sty-secure-checkout #sty-delivery-payment .sty-pay-option {
+    background:white!important;border:1px solid transparent!important;box-shadow:none!important;
+    padding:15px 12px!important;min-height:56px!important;margin:2px 0!important
+  }
+  #app.sty-secure-checkout #sty-delivery-payment .sty-pay-option:has(:checked) {
+    background:#fff8e7!important;border-color:#f0b558!important
+  }
+  #app.sty-secure-checkout .sty-bank-row[hidden] {display:none!important}
+  #app.sty-secure-checkout .sty-bank-row {padding:6px 0 8px 42px}
+  #app.sty-secure-checkout #sty-bank-choice {width:min(100%,320px)!important;min-height:42px!important;
+    padding:8px 12px!important;background:#f0f2f2!important;border:1px solid #8b9597!important;color:#111!important;border-radius:7px!important}
+  #app.sty-secure-checkout .sty-pay-copy strong {font-size:16px!important}
+  #app.sty-secure-checkout .sty-pay-copy small {font-size:13px!important}
+}

@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js")
-NEXT = "styvoa-checkout-secure-v27.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js", "styvoa-checkout-secure-v27.js")
+NEXT = "styvoa-checkout-secure-v28.js"
 
 
 def replace(source, old, new):
@@ -30,9 +30,11 @@ def stage(public):
                       "const callback = hashEndpoint + '?action=return&ref=' + params.udf1 + (preview ? '&site=preview' : '');")
     prepare = replace(prepare, "form.method = 'POST';", "form.method = 'POST';\nform.target = '_self';")
     status_helper = (ROOT / "status.js").read_text()
-    helper = status_helper + """
+    prepare = replace(prepare, "Object.entries({ ...required, phone: fields.phone, hash: fields.hash })",
+                      "Object.entries(payuDisplayFields({ ...required, phone: fields.phone, hash: fields.hash }, payuPreference, bank))")
+    helper = status_helper + (ROOT / "methods.js").read_text() + """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';
-async function openDirectPayU(draft, pc, payuPreference, total, user, onSigning) {
+async function openDirectPayU(draft, pc, payuPreference, total, user, bank, onSigning) {
   const hashEndpoint = DIRECT_PAYU_ENDPOINT;
   const preview = location.origin === 'https://styvoa--storefront-upgrade-9jo48rcx.web.app';
   if (checkoutAuth.currentUser?.uid !== user.uid) throw Error('Your checkout session changed. Try again.');
@@ -107,6 +109,9 @@ async function openDirectPayU(draft, pc, payuPreference, total, user, onSigning)
         tag = f'<link rel="preconnect" href="{origin}">'
         if tag not in html:
             html = replace(html, "</head>", tag + "\n</head>")
+    css = (ROOT / "methods.css").read_text()
+    html = re.sub(r'<style id="sty-payment-modes">.*?</style>\n?', '', html, flags=re.S)
+    html = replace(html, "</head>", '<style id="sty-payment-modes">' + css + '</style>\n</head>')
     page.write_text(html.replace(present[0], f'src="/{NEXT}"'), encoding="utf-8")
 
 
