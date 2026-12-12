@@ -40,7 +40,13 @@ console.log('Checkout and payment recovery tests passed');
 
 const display = vm.runInNewContext(read('methods.js')+';payuDisplayFields');
 const signed = {amount:'4290.00',hash:'mock',txnid:'example',surl:'test',enforce_paymethod:'netbanking'};
-for (const code of ['PNBB','BBRB','162B','ICIB','HDFB','SBIB']) {
+const banks=vm.runInNewContext(read('methods.js')+';matchingBanks');
+assert.equal(banks('').length,70);
+assert.equal(new Set(banks('').map(([code])=>code)).size,70);
+assert.ok(banks('sbi').some(([code])=>code==='SBIB'));
+assert.ok(banks('pnb').some(([code])=>code==='PNBB'));
+assert.equal(banks('missingbank').length,0);
+for (const [code] of banks('')) {
   const result = display(signed,'banking',code);
   assert.equal(result.pg,'NB'); assert.equal(result.bankcode,code); assert.ok(!('enforce_paymethod' in result));
   assert.equal(result.hash,signed.hash);

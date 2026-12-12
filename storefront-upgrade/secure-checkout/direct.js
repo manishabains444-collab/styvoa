@@ -69,14 +69,35 @@
     const bank = e('select');
     bank.setAttribute('aria-label','Choose your bank');
     bank.id = 'sty-bank-choice';
-    bank.add(new Option('Choose your bank',''));
-    for (const [code, name] of bankChoices) bank.add(new Option(name,code));
-    if (resumePayU && bankChoices.has(old.bankCode)) bank.value = old.bankCode;
     const bankRow = e('div',undefined,'sty-bank-row');
-    bankRow.append(bank);
+    const search=e('input');
+    search.type='search';
+    search.autocomplete='off';
+    search.placeholder='Search by bank name, SBI, PNB…';
+    search.setAttribute('aria-label','Search banks');
+    search.setAttribute('aria-controls',bank.id);
+    search.addEventListener('keydown',ev=>{
+      if (ev.key==='Enter') {ev.preventDefault();bank.focus()}
+    });
+    const count=e('small');
+    count.setAttribute('role','status');
+    const destination=e('p');
+    destination.setAttribute('aria-live','polite');
+    bank.size=6;
+    function listBanks(selected) {
+      const rows=matchingBanks(search.value);
+      bank.replaceChildren(...rows.map(([code,name])=>new Option(name,code)));
+      bank.selectedIndex=-1;
+      if(selected && rows.some(([code])=>code===selected)) bank.value=selected;
+      bank.hidden=!rows.length;
+      count.textContent=rows.length ? rows.length+' bank option'+(rows.length===1?'':'s')+' · Retail and corporate' : 'No matching bank. Try a different name.';
+    }
+    listBanks(resumePayU ? old.bankCode : '');
+    search.addEventListener('input',()=>{listBanks('');refreshPayment()});
+    bankRow.append(search,count,bank,destination);
     function toggleBank() {
       const active = payuPreference === 'banking';
-      bank.disabled = !active;
+      search.disabled = bank.disabled = !active;
       bank.required = active;
       bankRow.hidden = !active;
     }
@@ -146,7 +167,9 @@
     next.style.setProperty('width','100%','important');
     const desktop = window.matchMedia('(min-width: 900px)');
     function placePaymentButton() {
-      if (desktop.matches) {
+      if (payuPreference==='banking' && bankChoices.has(bank.value)) {
+        if(next.parentElement!==bankRow) bankRow.append(next);
+      } else if (desktop.matches) {
         if (next.parentElement !== summary) summary.prepend(next);
       } else if (next.parentElement !== form) {
         paymentSlot.after(next);
@@ -168,13 +191,16 @@
       if (pending) previous.textContent = (different
         ? 'This checkout differs from the saved order. Check its status first if you already attempted payment. '
         : 'Saved order. Check its status before retrying if you already attempted payment. ') + pending.requestId;
+      const chosen=bankChoices.get(bank.value);
+      destination.hidden=!chosen;
+      destination.textContent=chosen ? 'PayU will request login at '+chosen+'. Enter your banking details only on the bank’s website.' : '';
       const needsBank = payuPreference === 'banking' && !bankChoices.has(bank.value);
       next.disabled = !ready || checkingPin || needsBank || !payuPreference;
       next.textContent = checkingPin ? 'Checking delivery…' : !ready ? 'Check PIN to continue'
         : needsBank ? 'Choose your bank'
         : payuPreference === 'card' ? 'Pay ' + price(subtotal() + quote.delivery) + ' by card'
         : payuPreference === 'upi' ? 'Pay ' + price(subtotal() + quote.delivery) + (inlineQrEnabled?' with UPI':' via UPI on PayU')
-        : payuPreference === 'banking' ? 'Pay ' + price(subtotal() + quote.delivery) + ' via '+bankChoices.get(bank.value) : 'Choose a payment method';
+        : payuPreference === 'banking' ? 'Continue to '+chosen+' login · '+price(subtotal() + quote.delivery) : 'Choose a payment method';
     };
     form.addEventListener('input', event => {
       if (event.target !== confirmNew && event.target.name !== 'styPayChoice') confirmNew.checked = false;
@@ -183,6 +209,7 @@
     summary.addEventListener('change', () => { confirmNew.checked = false; refreshPayment(); });
     form.onsubmit = async event => {
       event.preventDefault();
+      if (event.submitter!==next && payuPreference==='banking') return;
       if (busy || !['upi', 'banking', 'card'].includes(payuPreference)) return;
       const bankCode = payuPreference === 'banking' ? bank.value : '';
       if (payuPreference === 'banking' && !bankChoices.has(bankCode)) return;

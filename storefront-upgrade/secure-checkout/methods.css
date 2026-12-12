@@ -14,7 +14,7 @@
   }
   #app.sty-secure-checkout .sty-bank-row[hidden] {display:none!important}
   #app.sty-secure-checkout .sty-bank-row {padding:6px 0 8px 42px}
-  #app.sty-secure-checkout #sty-bank-choice {width:min(100%,320px)!important;min-height:42px!important;
+  #app.sty-secure-checkout #sty-bank-choice {width:100%!important;min-height:42px!important;
     padding:8px 12px!important;background:#f0f2f2!important;border:1px solid #8b9597!important;color:#111!important;border-radius:7px!important}
   #app.sty-secure-checkout .sty-pay-copy strong {font-size:16px!important}
   #app.sty-secure-checkout .sty-pay-copy small {font-size:13px!important}
@@ -37,4 +37,12 @@
  #app.sty-secure-checkout .cart-layout {display:grid!important;grid-template-columns:minmax(0,2.1fr) minmax(304px,1fr)!important;gap:24px!important;align-items:start!important}
  #app.sty-secure-checkout .cart-layout .cart-summary {position:sticky!important;top:70px!important;align-self:start!important}
  }
+}
+@layer sty-store {
+  #app.sty-secure-checkout #sty-delivery-payment .sty-bank-row:not([hidden]) {display:grid!important;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0;padding:10px 6px 12px}
+  #app.sty-secure-checkout #sty-delivery-payment .sty-bank-row input[type=search] {width:100%!important;min-width:0!important;box-sizing:border-box!important;background:white!important;border:1px solid #899598!important;border-radius:7px!important;font-size:16px!important;padding:10px 12px!important}
+  #app.sty-secure-checkout #sty-delivery-payment #sty-bank-choice {min-width:0!important;height:220px!important;box-sizing:border-box!important;background:white!important;padding:0!important;font-size:15px!important}
+  #app.sty-secure-checkout #sty-bank-choice option {padding:10px 12px;white-space:normal;border-bottom:1px solid #eee}
+  #app.sty-secure-checkout #sty-bank-choice option:checked {background:#dff4f7;color:#064c56;font-weight:bold}
+  #app.sty-secure-checkout .sty-bank-row p {margin:0!important;font-size:14px!important;line-height:1.45}
 }
