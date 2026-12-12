@@ -40,3 +40,23 @@ headers.Origin='https://example.invalid';
 assert.equal((await run()).status,403);
 assert.equal(calls,4);
 console.log('QR mock tests passed');
+headers.Origin='https://styvoa--storefront-upgrade-9jo48rcx.web.app';
+const original=globalThis.fetch;
+valid=true;
+const cb=env.SIGNER_URL+'?action=prepare';
+async function mock(value){
+ globalThis.fetch=(url,opts)=>url===cb?original(url,opts):Response.json({result:{intentURIData:value}});
+ return (await run()).json();
+}
+const validQuery='pa=test@mock&tr=mock&am=4290.00&cu=INR';
+assert.equal((await mock(validQuery+'&pn=My Shop')).uri,'upi://pay?'+validQuery+'&pn=My%20Shop');
+assert.equal((await mock('intent://pay?'+validQuery+'#Intent;scheme=upi;end')).uri,'upi://pay?'+validQuery);
+for(const bad of ['upi://mandate?'+validQuery,validQuery+'&am=1',validQuery+'&PA=other@mock',validQuery+'&recur=MONTHLY',validQuery+'&tn=%0a',validQuery+'&tn=#bad']) assert.ok((await mock(bad)).error);
+assert.equal((await mock(null)).error,'payu_no_intent');
+globalThis.fetch=()=>Response.json({error:'already-reserved',private:'redact'});
+assert.deepEqual(await (await run()).json(),{error:'saved_attempt'});
+globalThis.fetch=()=>new Response('blocked',{status:403});
+assert.deepEqual(await (await run()).json(),{error:'sign_http',http:403});
+globalThis.fetch=(url,opts)=>url===cb?original(url,opts):new Response('blocked',{status:403});
+assert.deepEqual(await (await run()).json(),{error:'payu_http',http:403});
+console.log('QR error and intent format tests passed');

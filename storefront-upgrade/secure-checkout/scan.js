@@ -3,12 +3,28 @@ async function getScanPayment(requestFields,idToken) {
     method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
     body:new URLSearchParams({...requestFields,idToken,payuPreference:'upi'}),
     signal:AbortSignal.timeout(34000)
-  });
-  const data=await response.json();
-  if(!response.ok || data.ref!==requestFields.udf1 || data.amount!==requestFields.amount ||
+  }).catch(()=>{ throw Error('QR connection interrupted [QR-CONNECT]. Check the saved order before retrying.'); });
+  const data=await response.json().catch(()=>null);
+  if(!response.ok || !data) {
+    const code=data?.error;
+    const messages=new Map([
+      ['saved_attempt','This order already has a payment attempt. Check its status.'],
+      ['verify','The saved order could not be verified.'],
+      ['sign_order','The order or delivery quote needs review.'],
+      ['sign_session','Your session could not be verified.'],
+      ...['sign_http','sign_format','sign_timeout','sign_network','sign_rejected'].map(k=>[k,'Styvoa could not prepare this order for payment.']),
+      ...['payu_redirect','payu_no_intent','payu_rejected','payu_format'].map(k=>[k,'PayU did not return a UPI payment link.']),
+      ...['payu_http','payu_network','payu_timeout'].map(k=>[k,'Could not connect to PayU for a QR code.']),
+      ...['payu_reference','qr','qr_format'].map(k=>[k,'The QR payment details could not be verified.'])
+    ]);
+    const label=messages.has(code)?code.toUpperCase():'REQUEST';
+    const http=Number.isInteger(data?.http)&&data.http>=400&&data.http<=599?data.http:response.status;
+    throw Error((messages.get(code)||'Could not prepare UPI payment.')+' [QR-'+label+'-'+http+'] Check the saved order before retrying.');
+  }
+  if(data.ref!==requestFields.udf1 || data.amount!==requestFields.amount ||
      typeof data.uri!=='string' || !data.uri.startsWith('upi://pay?') ||
      Number(new URL(data.uri).searchParams.get('am'))!==Number(data.amount)) {
-    throw Error('PayU could not provide a QR code. Check the saved order before trying again.');
+    throw Error('The QR does not match this order [QR-MISMATCH]. Check the saved order before trying again.');
   }
   return data.uri;
 }
