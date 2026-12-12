@@ -60,7 +60,7 @@
     toggleBank();
     bank.addEventListener('change', () => refreshPayment());
     for (const [value, title, description] of [
-      ['upi', 'UPI / Scan and pay', 'Use a UPI app or scan the QR code on PayU.'],
+      ['upi', 'UPI / Scan and pay', 'Scan a PayU QR code here with a UPI app.'],
       ['card', 'Credit or debit card', 'Enter your card details securely on PayU.'],
       ['banking', 'Net Banking', 'Choose your bank below.'],
     ]) {
@@ -163,6 +163,9 @@
         const [[fresh, control, payu], identity] = await Promise.all([
           preflight(address.pin),
           stySourceDeadline(prepareIdentity(), 10000),
+          payuPreference==='upi' ? fetch(STY_QR_SERVICE,{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)})
+            .then(async r=>{if (!r.ok || (await r.json()).version!==29) throw Error();})
+            .catch(()=>{throw Error('UPI QR is unavailable. Choose another payment method.');}) : null,
         ]);
         checks = null;
         status.textContent = 'Delivery verified.';
@@ -205,13 +208,19 @@
         saveDraft({ ...pending, payuPreference, bankCode });
         status.textContent = 'Order saved. Preparing secure payment…';
         next.textContent = 'Connecting to PayU…';
-        await openDirectPayU(pending, payu, payuPreference, total, identity.user, bankCode, () => {
+        const scanUri = await openDirectPayU(pending, payu, payuPreference, total, identity.user, bankCode, () => {
           next.textContent = payuPreference === 'upi' ? 'Opening UPI…' : payuPreference === 'card' ? 'Opening card payment…' : 'Opening Net Banking…';
         });
         leaving = true;
         status.textContent = '';
         const notice = e('section');
         form.after(notice);
+        if (scanUri) {
+          next.textContent = 'UPI payment';
+          try { displayScan(notice,pending,scanUri,price(total)); }
+          catch { renderPaymentStatus(notice,pending,DIRECT_PAYU_ENDPOINT); }
+          return;
+        }
         let shown = false;
         function showStatus(blocked) {
           if (shown) return;

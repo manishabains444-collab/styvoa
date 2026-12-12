@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js", "styvoa-checkout-secure-v27.js")
-NEXT = "styvoa-checkout-secure-v28.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js", "styvoa-checkout-secure-v27.js", "styvoa-checkout-secure-v28.js")
+NEXT = "styvoa-checkout-secure-v29.js"
 
 
 def replace(source, old, new):
@@ -16,7 +16,10 @@ def replace(source, old, new):
     return source.replace(old, new, 1)
 
 
-def stage(public):
+def stage(public,worker):
+    worker=worker.rstrip('/')
+    if not re.fullmatch(r'https://styvoa-upi\.[a-z0-9-]+\.workers\.dev',worker):
+        raise ValueError('Expected the styvoa-upi Worker URL')
     source = (public / BASE).read_text(encoding="utf-8")
     payment = (public / "styvoa-payment-direct-v15.js").read_text(encoding="utf-8")
     matches = re.findall(r"const hashEndpoint='([^']+)'", payment)
@@ -32,7 +35,9 @@ def stage(public):
     status_helper = (ROOT / "status.js").read_text()
     prepare = replace(prepare, "Object.entries({ ...required, phone: fields.phone, hash: fields.hash })",
                       "Object.entries(payuDisplayFields({ ...required, phone: fields.phone, hash: fields.hash }, payuPreference, bank))")
-    helper = status_helper + (ROOT / "methods.js").read_text() + """
+    prepare = replace(prepare, 'const prepared = await fetch', "if (payuPreference === 'upi') return getScanPayment(requestFields,idToken);\nconst prepared = await fetch")
+    helper = status_helper + (ROOT / "methods.js").read_text() + (
+        "const STY_QR_SERVICE = '" + worker + "/qr';\n" + (ROOT / 'qr.js').read_text() + (ROOT / 'scan.js').read_text()) + """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';
 async function openDirectPayU(draft, pc, payuPreference, total, user, bank, onSigning) {
   const hashEndpoint = DIRECT_PAYU_ENDPOINT;
@@ -90,15 +95,16 @@ async function openDirectPayU(draft, pc, payuPreference, total, user, bank, onSi
     destination = "https://api.payu.in/public/"
     if destination not in form_policy.split():
         html = replace(html, form_policy, form_policy + " " + destination)
+    html = csp.sub(lambda m:m[0] if worker in m[0].split() else m[0]+" "+worker,html,count=1)
     payment_page = public / "payment.html"
     payment_html = payment_page.read_text(encoding="utf-8")
-    new_payment = "styvoa-payment-direct-v17.js"
+    new_payment = "styvoa-payment-direct-v18.js"
     if not payment.rstrip().endswith("start();"):
         raise ValueError("Unexpected payment bootstrap")
     payment = (payment.rstrip()[:-len("start();")] + "\n" + status_helper +
                "\nconst STATUS_ENDPOINT = '" + matches[0] + "';\n" +
                (ROOT / "payment-route.js").read_text())
-    payment_html, n = re.subn(r'src="/styvoa-payment-direct-v(?:15|16|17)\.js"',
+    payment_html, n = re.subn(r'src="/styvoa-payment-direct-v(?:15|16|17|18)\.js"',
                               f'src="/{new_payment}"', payment_html)
     if n != 1:
         raise ValueError("Expected the direct PayU payment module")
@@ -118,4 +124,6 @@ async function openDirectPayU(draft, pc, payuPreference, total, user, bank, onSi
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("public", type=Path)
-    stage(parser.parse_args().public)
+    parser.add_argument('--worker',required=True)
+    args=parser.parse_args()
+    stage(args.public,args.worker)

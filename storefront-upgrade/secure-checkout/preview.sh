@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+dir="$(cd "$(dirname "$0")" && pwd)"
+worker="${1%/}"
+[[ "$worker" =~ ^https://styvoa-upi\.[a-z0-9-]+\.workers\.dev$ ]] || { echo 'Enter your own https://styvoa-upi.SUBDOMAIN.workers.dev URL'; exit 1; }
+node "$dir/recovery.test.cjs"
+node "$dir/worker.test.mjs"
+curl -fsS --max-time 12 -H 'Origin: https://styvoa--storefront-upgrade-9jo48rcx.web.app' "$worker/qr" | python3 -c 'import sys,json; assert json.load(sys.stdin)["version"]==29'
+python3 "$dir/stage.py" public --worker "$worker"
+node --input-type=module --check <public/styvoa-checkout-secure-v29.js
+firebase hosting:channel:deploy storefront-upgrade --project styvoa --expires 7d

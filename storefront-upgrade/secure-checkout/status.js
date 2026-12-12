@@ -1,5 +1,5 @@
 // The status service only reads the saved order. Never create or resubmit a payment here.
-function renderPaymentStatus(host, order, endpoint) {
+function renderPaymentStatus(host, order, endpoint, onFinal) {
   const ref = order.requestId;
   const title = e('h2','Checking payment status');
   const message = e('p');
@@ -29,6 +29,7 @@ function renderPaymentStatus(host, order, endpoint) {
       const result = await response.json();
       if (result.verified === true && result.status === 'success') {
         done = true;
+        onFinal?.();
         title.textContent = 'Payment successful';
         message.textContent = 'Payment confirmed. Track delivery in Your orders.';
         refresh.remove();
@@ -43,6 +44,7 @@ function renderPaymentStatus(host, order, endpoint) {
           timer = setTimeout(() => check(true), 10000);
         }
       } else if (result.status === 'failure' && result.verified === false) {
+        onFinal?.();
         title.textContent = 'Payment unsuccessful';
         message.textContent = 'Check your order and bank statement before trying again.';
         if (!controls.querySelector('[data-return-shop]')) {
