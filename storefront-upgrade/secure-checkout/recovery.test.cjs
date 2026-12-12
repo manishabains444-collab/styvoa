@@ -50,7 +50,11 @@ for (const code of ['PNBB','BBRB','162B','ICIB','HDFB','SBIB']) {
 assert.throws(()=>display(signed,'banking',''));
 assert.throws(()=>display(signed,'banking','unknown'));
 assert.throws(()=>display(signed,'card',''));
-assert.throws(()=>display({...signed,enforce_paymethod:'qr'},'upi',''));
+const upi=display({...signed,enforce_paymethod:'qr'},'upi','');
+assert.equal(upi.enforce_paymethod,'upi');
+assert.equal(upi.hash,signed.hash);
+assert.equal(upi.amount,signed.amount);
+assert.throws(()=>display(signed,'upi',''));
 assert.throws(()=>display(signed,'banking','other'));
 assert.equal(display({...signed,enforce_paymethod:'creditcard|debitcard'},'card','').enforce_paymethod,'creditcard|debitcard');
 console.log('Payment method checks passed');

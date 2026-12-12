@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js", "styvoa-checkout-secure-v27.js", "styvoa-checkout-secure-v28.js", "styvoa-checkout-secure-v29.js")
-NEXT = "styvoa-checkout-secure-v31.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js", "styvoa-checkout-secure-v27.js", "styvoa-checkout-secure-v28.js", "styvoa-checkout-secure-v29.js", "styvoa-checkout-secure-v31.js")
+NEXT = "styvoa-checkout-secure-v32.js"
 
 
 def replace(source, old, new):
@@ -35,7 +35,7 @@ def stage(public,worker):
     status_helper = (ROOT / "status.js").read_text()
     prepare = replace(prepare, "Object.entries({ ...required, phone: fields.phone, hash: fields.hash })",
                       "Object.entries(payuDisplayFields({ ...required, phone: fields.phone, hash: fields.hash }, payuPreference, bank))")
-    prepare = replace(prepare, 'const prepared = await fetch', "if (payuPreference === 'upi') return getScanPayment(requestFields,idToken);\nconst prepared = await fetch")
+    prepare = replace(prepare, 'const prepared = await fetch', "if (payuPreference === 'upi' && inlineQrEnabled) return getScanPayment(requestFields,idToken);\nconst prepared = await fetch")
     helper = status_helper + (ROOT / "methods.js").read_text() + (
         "const STY_QR_SERVICE = '" + worker + "/qr';\n" + (ROOT / 'qr.js').read_text() + (ROOT / 'scan.js').read_text()) + """
 const DIRECT_PAYU_ENDPOINT = '""" + matches[0] + """';

@@ -28,7 +28,30 @@
     });
     check.addEventListener('click', () => clearTimeout(pinTimer));
     form.addEventListener('submit', () => clearTimeout(pinTimer), true);
-    form.prepend(e('h2', 'Delivery address'));
+    const heading=e('h2','Delivery address');
+    const addressLine=e('p',undefined,'sty-address-line');
+    const addressTop=e('div',undefined,'sty-address-top');
+    const change=action('Change',()=>{
+      collapse(false);
+      inputs.name.focus();
+    },'sty-address-change');
+    addressTop.append(heading,change);
+    form.prepend(addressTop,addressLine);
+    function collapse(on) {
+      const a=values();
+      const compact=on && !member && quote && quotedPin===a.pin &&
+        Object.values(inputs).every(n=>n.validity.valid && n.value.trim());
+      if(member){change.hidden=addressLine.hidden=true;return}
+      grid.hidden=check.hidden=Boolean(compact);
+      change.hidden=addressLine.hidden=!compact;
+      heading.textContent=compact?'Delivering to '+a.name:'Delivery address';
+      addressLine.textContent=compact?[a.street,a.area,a.city,a.state,a.pin,'India'].join(', '):'';
+    }
+    collapse(false);
+    grid.addEventListener('invalid',()=>collapse(false),true);
+    let closeAfterPin=false;
+    check.addEventListener('click',()=>{closeAfterPin=true},true);
+    inputs.pin.addEventListener('input',()=>{closeAfterPin=false});
     const methods = e('fieldset', undefined, 'sty-pay-group');
     methods.append(e('legend', 'Payment method'));
     if (resumePayU) payuPreference = old.payuPreference;
@@ -60,7 +83,7 @@
     toggleBank();
     bank.addEventListener('change', () => refreshPayment());
     for (const [value, title, description] of [
-      ['upi', 'UPI / Scan and pay', 'Scan a PayU QR code here with a UPI app.'],
+      ['upi', inlineQrEnabled?'Scan and pay with UPI':'UPI on PayU', inlineQrEnabled?'Scan with your UPI app.':'On-page QR is unavailable. Continue to PayU for UPI.'],
       ['card', 'Credit or debit card', 'Enter your card details securely on PayU.'],
       ['banking', 'Net Banking', 'Choose your bank below.'],
     ]) {
@@ -74,13 +97,26 @@
       radio.addEventListener('change', () => {
         payuPreference = value;
         toggleBank();
+        if(quote && !member) collapse(true);
         if (quote && quotedPin === inputs.pin.value.trim()) void preflight(quotedPin);
         refreshPayment();
         void prepareIdentity().then(({ user }) => user.getIdToken()).catch(() => {});
       });
       const copy = e('span', undefined, 'sty-pay-copy');
       copy.append(e('strong', title), e('small', description));
-      label.append(radio, copy);
+      const symbol=e('span',undefined,'sty-method-icon');
+      symbol.setAttribute('aria-hidden','true');
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 32 24');
+      const path=document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',({
+        banking:'M2 9L16 2L30 9ZM4 21H28M7 12V18M13 12V18M19 12V18M25 12V18',
+        card:'M5 3H27Q30 3 30 6V18Q30 21 27 21H5Q2 21 2 18V6Q2 3 5 3ZM2 9H30M6 16H13',
+        upi:'M4 8H26L21 3M28 16H6L11 21'
+      })[value]);
+      svg.append(path);
+      symbol.append(svg);
+      label.append(radio, copy, symbol);
       methods.append(label);
       if (value === 'banking') methods.append(bankRow);
     }
@@ -119,6 +155,8 @@
     desktop.addEventListener('change', placePaymentButton);
     refreshPayment = () => {
       placePaymentButton();
+      if(closeAfterPin && !checkingPin && quote){closeAfterPin=false;collapse(true)}
+      if (!member && !quote && grid.hidden) collapse(false);
       if (busy) return;
       const ready = quote && quotedPin === inputs.pin.value.trim();
       const different = Boolean(pending && ready && !matches(values()));
@@ -135,8 +173,8 @@
       next.textContent = checkingPin ? 'Checking delivery…' : !ready ? 'Check PIN to continue'
         : needsBank ? 'Choose your bank'
         : payuPreference === 'card' ? 'Pay ' + price(subtotal() + quote.delivery) + ' by card'
-        : payuPreference === 'upi' ? 'Pay ' + price(subtotal() + quote.delivery) + ' with UPI'
-        : payuPreference === 'banking' ? 'Pay ' + price(subtotal() + quote.delivery) + ' by Net Banking' : 'Choose a payment method';
+        : payuPreference === 'upi' ? 'Pay ' + price(subtotal() + quote.delivery) + (inlineQrEnabled?' with UPI':' via UPI on PayU')
+        : payuPreference === 'banking' ? 'Pay ' + price(subtotal() + quote.delivery) + ' via '+bankChoices.get(bank.value) : 'Choose a payment method';
     };
     form.addEventListener('input', event => {
       if (event.target !== confirmNew && event.target.name !== 'styPayChoice') confirmNew.checked = false;
@@ -163,7 +201,7 @@
         const [[fresh, control, payu], identity] = await Promise.all([
           preflight(address.pin),
           stySourceDeadline(prepareIdentity(), 10000),
-          payuPreference==='upi' ? fetch(STY_QR_SERVICE,{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)})
+          inlineQrEnabled && payuPreference==='upi' ? fetch(STY_QR_SERVICE,{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)})
             .then(async r=>{if (!r.ok || (await r.json()).version!==29) throw Error();})
             .catch(()=>{throw Error('UPI QR is unavailable. Choose another payment method.');}) : null,
         ]);

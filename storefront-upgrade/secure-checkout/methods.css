@@ -19,3 +19,22 @@
   #app.sty-secure-checkout .sty-pay-copy strong {font-size:16px!important}
   #app.sty-secure-checkout .sty-pay-copy small {font-size:13px!important}
 }
+@layer sty-store {
+ #app.sty-secure-checkout #sty-delivery-payment .sty-address-top {display:flex!important;justify-content:space-between;align-items:baseline;gap:14px;overflow-wrap:anywhere}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-address-change {color:#006779!important;border:0!important;background:none!important;box-shadow:none!important;font-size:14px!important;padding:5px!important;cursor:pointer}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-address-line {max-width:64ch;margin:0 0 16px!important;line-height:1.5;overflow-wrap:anywhere}
+ #app.sty-secure-checkout #sty-delivery-payment [hidden] {display:none!important}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-pay-group {min-width:0!important;margin:16px 0!important;border-radius:10px!important}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-pay-option {display:flex!important;align-items:center!important;gap:12px!important;border-radius:6px!important}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-pay-option input {width:18px!important;height:18px!important;min-height:0!important;flex:none;accent-color:#007185}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-pay-copy {display:grid;gap:4px;line-height:1.4;flex:1}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-pay-copy small {color:#505b60!important}
+ #app.sty-secure-checkout #sty-delivery-payment .sty-method-icon svg {display:block;width:30px;height:24px;stroke:#233346;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+ #app.sty-secure-checkout button[form="sty-delivery-payment"] {background:#ffd814!important;color:#111!important;border:1px solid #fcd200!important;border-radius:24px!important;padding:11px 14px!important;white-space:normal!important;line-height:1.35!important;height:auto!important;cursor:pointer}
+ #app.sty-secure-checkout button[form="sty-delivery-payment"]:disabled {background:#eaeded!important;border-color:#d5d9d9!important;color:#626c70!important;cursor:default}
+ #app.sty-secure-checkout button[form="sty-delivery-payment"]:enabled:hover {background:#f7ca00!important}
+ @media(min-width:900px){
+ #app.sty-secure-checkout .cart-layout {display:grid!important;grid-template-columns:minmax(0,2.1fr) minmax(304px,1fr)!important;gap:24px!important;align-items:start!important}
+ #app.sty-secure-checkout .cart-layout .cart-summary {position:sticky!important;top:70px!important;align-self:start!important}
+ }
+}
