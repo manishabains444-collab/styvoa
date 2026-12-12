@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish only the existing Styvoa Hosting site, from its verified V34 through V38 folder.
+# Publish only the existing Styvoa Hosting site, from its verified V34 through V39 folder.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 test -f firebase.json && test -f public/admin.html || { echo 'Use the existing site directory'; exit 1; }
@@ -34,8 +34,9 @@ if grep -q 'src="/styvoa-account-v36.js"' public/account.html; then manifest=v36
 for version in 37 38; do
   if grep -q "src=\"/styvoa-account-v$version.js\"" public/account.html; then manifest=v$version; fi
 done
+if grep -q 'src="/sty-stock-v39.js"' public/shop.html; then manifest=v39; fi
 (cd public && sha256sum -c "$dir/$manifest.sha256")
-if [[ $manifest == v37 || $manifest == v38 ]]; then
+if [[ $manifest == v37 || $manifest == v38 || $manifest == v39 ]]; then
   python3 "$dir/shop-login.py" public
   account=styvoa-account-v38.js
 else
@@ -51,16 +52,25 @@ else
     exit 1
   fi
 fi
-for file in styvoa-checkout-secure-v35.js "$account"; do
+files=(checkout.html account.html styvoa-checkout-secure-v35.js "$account")
+scripts=(styvoa-checkout-secure-v35.js "$account")
+if [[ $account == styvoa-account-v38.js ]]; then
+  python3 "$dir/../speed/stage.py" public
+  speed=(sty-stock-v39.js sty-preview-v39.js sty-catalog-v39.js)
+  scripts+=("${speed[@]}")
+  files+=("${speed[@]}" shop.html product.html)
+  (cd public && sha256sum -c "$dir/v39.sha256")
+fi
+for file in "${scripts[@]}"; do
   node --input-type=module --check <"public/$file"
 done
 firebase deploy --only hosting --project styvoa --config firebase.json
-for file in checkout.html account.html styvoa-checkout-secure-v35.js "$account"; do
-  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=38" -o "$file"
+for file in "${files[@]}"; do
+  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=39" -o "$file"
   cmp "$file" "public/$file" || { echo "Published but live verification failed for $file"; exit 1; }
 done
 # Keep future deployments from the same Cloud Shell folder on the new entry points.
-for file in styvoa-checkout-secure-v35.js "$account" checkout.html account.html; do
+for file in "${files[@]}"; do
   cp "public/$file" "$site/public/$file"
 done
-echo "$account and checkout files verified on https://styvoa.web.app"
+echo "Hosting files verified on https://styvoa.web.app"
