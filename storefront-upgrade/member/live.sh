@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish only the existing Styvoa Hosting site, from its verified V34 through V39 folder.
+# Publish only the existing Styvoa Hosting site, from its verified V34 through V40 folder.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 test -f firebase.json && test -f public/admin.html || { echo 'Use the existing site directory'; exit 1; }
@@ -35,8 +35,9 @@ for version in 37 38; do
   if grep -q "src=\"/styvoa-account-v$version.js\"" public/account.html; then manifest=v$version; fi
 done
 if grep -q 'src="/sty-stock-v39.js"' public/shop.html; then manifest=v39; fi
+if grep -q 'src="/sty-product-view-v40.js"' public/product.html; then manifest=v40; fi
 (cd public && sha256sum -c "$dir/$manifest.sha256")
-if [[ $manifest == v37 || $manifest == v38 || $manifest == v39 ]]; then
+if [[ $manifest == v37 || $manifest == v38 || $manifest == v39 || $manifest == v40 ]]; then
   python3 "$dir/shop-login.py" public
   account=styvoa-account-v38.js
 else
@@ -56,17 +57,18 @@ files=(checkout.html account.html styvoa-checkout-secure-v35.js "$account")
 scripts=(styvoa-checkout-secure-v35.js "$account")
 if [[ $account == styvoa-account-v38.js ]]; then
   python3 "$dir/../speed/stage.py" public
-  speed=(sty-stock-v39.js sty-preview-v39.js sty-catalog-v39.js)
+  python3 "$dir/../speed/product.py" public
+  speed=(sty-product-live-v40.js sty-product-view-v40.js sty-stock-v39.js sty-preview-v39.js sty-catalog-v39.js)
   scripts+=("${speed[@]}")
   files+=("${speed[@]}" shop.html product.html)
-  (cd public && sha256sum -c "$dir/v39.sha256")
+  (cd public && sha256sum -c "$dir/v40.sha256")
 fi
 for file in "${scripts[@]}"; do
   node --input-type=module --check <"public/$file"
 done
 firebase deploy --only hosting --project styvoa --config firebase.json
 for file in "${files[@]}"; do
-  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=39" -o "$file"
+  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=40" -o "$file"
   cmp "$file" "public/$file" || { echo "Published but live verification failed for $file"; exit 1; }
 done
 # Keep future deployments from the same Cloud Shell folder on the new entry points.
