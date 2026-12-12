@@ -14,6 +14,18 @@ function routePayment() {
     renderPaymentStatus(app, draft, STATUS_ENDPOINT);
     return;
   }
+  if (query.get('check')==='saved') {
+    if (draft?.live===true && /^[a-f0-9]{32}$/.test(draft.requestId||'') &&
+        (draft.method==='payu'||draft.complete===true)) {
+      document.title='Payment status | Styvoa';
+      renderPaymentStatus(app,draft,STATUS_ENDPOINT);
+    } else {
+      app.replaceChildren(e('h1','No saved payment in this tab'),
+        e('p','Open the original checkout tab or contact support with your order reference.'),
+        linkTo('View orders','/account.html#orders','action'),linkTo('Get help','/help.html','action'));
+    }
+    return;
+  }
   const direct = buySelection();
   if (direct || readCart().length) {
     location.replace(checkoutURL('/checkout.html', direct));

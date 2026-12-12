@@ -86,10 +86,10 @@
     bank.size=6;
     function listBanks(selected) {
       const rows=matchingBanks(search.value);
-      bank.replaceChildren(...rows.map(([code,name])=>new Option(name,code)));
+      bank.replaceChildren(new Option('Choose bank on PayU','hosted'), ...rows.map(([code,name])=>new Option(name,code)));
       bank.selectedIndex=-1;
-      if(selected && rows.some(([code])=>code===selected)) bank.value=selected;
-      bank.hidden=!rows.length;
+      if(selected && (selected==='hosted' || rows.some(([code])=>code===selected))) bank.value=selected;
+      bank.hidden=false;
       count.textContent=rows.length ? rows.length+' bank option'+(rows.length===1?'':'s')+' · Retail and corporate' : 'No matching bank. Try a different name.';
     }
     listBanks(resumePayU ? old.bankCode : '');
@@ -154,7 +154,7 @@
     historyNote.setAttribute('aria-label','Saved order');
     consent.style.setProperty('align-items','center');
     confirmNew.style.setProperty('width','18px','important');
-    historyNote.append(previous, linkTo('View previous orders', '/account.html#orders', 'action'), consent);
+    historyNote.append(previous, linkTo('Check payment status','/payment.html?check=saved','action'), linkTo('View previous orders', '/account.html#orders', 'action'), consent);
     form.insertBefore(historyNote, next);
     const matches = address => canResumeOrder(pending, lines) &&
       Object.keys(address).every(key => address[key] === pending.address[key]) &&
@@ -167,7 +167,7 @@
     next.style.setProperty('width','100%','important');
     const desktop = window.matchMedia('(min-width: 900px)');
     function placePaymentButton() {
-      if (payuPreference==='banking' && bankChoices.has(bank.value)) {
+      if (payuPreference==='banking' && validBankSelection(bank.value)) {
         if(next.parentElement!==bankRow) bankRow.append(next);
       } else if (desktop.matches) {
         if (next.parentElement !== summary) summary.prepend(next);
@@ -192,15 +192,16 @@
         ? 'This checkout differs from the saved order. Check its status first if you already attempted payment. '
         : 'Saved order. Check its status before retrying if you already attempted payment. ') + pending.requestId;
       const chosen=bankChoices.get(bank.value);
-      destination.hidden=!chosen;
-      destination.textContent=chosen ? 'PayU will request login at '+chosen+'. Enter your banking details only on the bank’s website.' : '';
-      const needsBank = payuPreference === 'banking' && !bankChoices.has(bank.value);
+      const hosted=bank.value==='hosted';
+      destination.hidden=!chosen && !hosted;
+      destination.textContent=hosted ? 'Choose your bank on PayU after pressing Pay.' : chosen ? 'Selected bank: '+chosen+'. PayU may ask you to confirm your bank. Log in only on the bank’s website.' : '';
+      const needsBank = payuPreference === 'banking' && !validBankSelection(bank.value);
       next.disabled = !ready || checkingPin || needsBank || !payuPreference;
       next.textContent = checkingPin ? 'Checking delivery…' : !ready ? 'Check PIN to continue'
         : needsBank ? 'Choose your bank'
         : payuPreference === 'card' ? 'Pay ' + price(subtotal() + quote.delivery) + ' by card'
         : payuPreference === 'upi' ? 'Pay ' + price(subtotal() + quote.delivery) + (inlineQrEnabled?' with UPI':' via UPI on PayU')
-        : payuPreference === 'banking' ? 'Continue to '+chosen+' login · '+price(subtotal() + quote.delivery) : 'Choose a payment method';
+        : payuPreference === 'banking' ? 'Pay via '+(hosted?'Net Banking on PayU':chosen)+' · '+price(subtotal() + quote.delivery) : 'Choose a payment method';
     };
     form.addEventListener('input', event => {
       if (event.target !== confirmNew && event.target.name !== 'styPayChoice') confirmNew.checked = false;
@@ -212,7 +213,7 @@
       if (event.submitter!==next && payuPreference==='banking') return;
       if (busy || !['upi', 'banking', 'card'].includes(payuPreference)) return;
       const bankCode = payuPreference === 'banking' ? bank.value : '';
-      if (payuPreference === 'banking' && !bankChoices.has(bankCode)) return;
+      if (payuPreference === 'banking' && !validBankSelection(bankCode)) return;
       const address = values();
       if (!quote || quotedPin !== address.pin) {
         if (await checkPin()) status.textContent = 'Review the delivery charge and total, then continue to PayU.';
@@ -312,7 +313,7 @@
           ? 'The payment service took too long. Check your saved order before trying again.'
           : error.message || 'PayU could not open. Try again.';
         if (pending) {
-          status.append(' ', linkTo('Check saved order', '/account.html#orders', 'action'));
+          status.append(' ', linkTo('Check payment status', '/payment.html?check=saved', 'action'));
         }
       } finally {
         if (!leaving) {

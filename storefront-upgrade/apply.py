@@ -40,7 +40,7 @@ def transform(source, page, css):
     source = re.sub(re.escape(HOME_START) + r".*?" + re.escape(HOME_END), "", source, flags=re.S)
     source = re.sub(re.escape(START) + r".*?" + re.escape(END), "", source, flags=re.S)
     source = re.sub(r'<style id="sty-marketplace">.*?</style>\n?', "", source, flags=re.S)
-    source = re.sub(r'<script defer src="/sty-marketplace-catalog-v[12]\.js"></script>', "", source)
+    source = re.sub(r'<script defer src="/sty-marketplace-catalog-v(?:1|2|34)\.js"></script>', "", source)
     source = re.sub(r'<script defer src="/sty-marketplace-browse-v[23]\.js"></script>', "", source)
     markers = ('id="sty-market-header"', "</head>", "</body>")
     if any(marker not in source for marker in markers):
@@ -70,7 +70,7 @@ def transform(source, page, css):
         if 'id="instant-catalog"' not in source:
             raise ValueError("shop.html is missing the current instant catalog")
         source = re.sub(r'<script[^>]+src="/styvoa-shop-refine-v19\.js[^"]*"[^>]*></script>', "", source)
-        source = source.replace("</body>", '<script defer src="/sty-marketplace-catalog-v2.js"></script></body>', 1)
+        source = source.replace("</body>", '<script defer src="/sty-marketplace-catalog-v34.js"></script></body>', 1)
     source = source.replace("</body>", '<script defer src="/sty-marketplace-browse-v3.js"></script></body>', 1)
     layer = '<style id="sty-layer-order">@layer sty-store;</style>'
     source = source.replace(layer, "")
@@ -96,7 +96,7 @@ def main():
     for page in PAGES:
         path = public / f"{page}.html"
         changes[path] = transform(path.read_text(encoding="utf-8"), page, css)
-    changes[public / "sty-marketplace-catalog-v2.js"] = (ROOT / "catalog.js").read_text(encoding="utf-8")
+    changes[public / "sty-marketplace-catalog-v34.js"] = (ROOT / "catalog.js").read_text(encoding="utf-8")
     changes[public / "sty-marketplace-browse-v3.js"] = (ROOT / "browse.js").read_text(encoding="utf-8")
     changes[public / "sty-marketplace-search-v2.json"] = json.dumps(
         search_names(changes[public / "shop.html"]), ensure_ascii=False,

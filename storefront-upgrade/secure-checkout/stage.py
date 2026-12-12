@@ -6,8 +6,8 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 BASE = "styvoa-checkout-fast-picker-v20.js"
-PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js", "styvoa-checkout-secure-v27.js", "styvoa-checkout-secure-v28.js", "styvoa-checkout-secure-v29.js", "styvoa-checkout-secure-v31.js", "styvoa-checkout-secure-v32.js")
-NEXT = "styvoa-checkout-secure-v33.js"
+PREVIOUS = ("styvoa-checkout-secure-v21.js", "styvoa-checkout-secure-v22.js", "styvoa-checkout-secure-v23.js", "styvoa-checkout-secure-v24.js", "styvoa-checkout-secure-v25.js", "styvoa-checkout-secure-v26.js", "styvoa-checkout-secure-v27.js", "styvoa-checkout-secure-v28.js", "styvoa-checkout-secure-v29.js", "styvoa-checkout-secure-v31.js", "styvoa-checkout-secure-v32.js", "styvoa-checkout-secure-v33.js")
+NEXT = "styvoa-checkout-secure-v34.js"
 
 
 def replace(source, old, new):
@@ -98,13 +98,13 @@ async function openDirectPayU(draft, pc, payuPreference, total, user, bank, onSi
     html = csp.sub(lambda m:m[0] if worker in m[0].split() else m[0]+" "+worker,html,count=1)
     payment_page = public / "payment.html"
     payment_html = payment_page.read_text(encoding="utf-8")
-    new_payment = "styvoa-payment-direct-v18.js"
+    new_payment = "styvoa-payment-direct-v19.js"
     if not payment.rstrip().endswith("start();"):
         raise ValueError("Unexpected payment bootstrap")
     payment = (payment.rstrip()[:-len("start();")] + "\n" + status_helper +
                "\nconst STATUS_ENDPOINT = '" + matches[0] + "';\n" +
                (ROOT / "payment-route.js").read_text())
-    payment_html, n = re.subn(r'src="/styvoa-payment-direct-v(?:15|16|17|18)\.js"',
+    payment_html, n = re.subn(r'src="/styvoa-payment-direct-v(?:15|16|17|18|19)\.js"',
                               f'src="/{new_payment}"', payment_html)
     if n != 1:
         raise ValueError("Expected the direct PayU payment module")

@@ -1,6 +1,10 @@
 // The status service only reads the saved order. Never create or resubmit a payment here.
 function renderPaymentStatus(host, order, endpoint, onFinal) {
   const ref = order.requestId;
+  const copy = action('Copy reference', async () => {
+    try { await navigator.clipboard.writeText(ref); copy.textContent='Reference copied'; }
+    catch { copy.textContent='Select the reference above to copy'; }
+  },'action');
   const title = e('h2','Checking payment status');
   const message = e('p');
   message.setAttribute('role','status');
@@ -9,7 +13,7 @@ function renderPaymentStatus(host, order, endpoint, onFinal) {
   const help = linkTo('Get help','/help.html','action');
   const controls = e('div');
   controls.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:12px';
-  controls.append(refresh, orders, help);
+  controls.append(refresh, copy, orders, help);
   const panel = e('section');
   panel.style.cssText = 'background:white;border:1px solid #d5d9d9;border-radius:8px;padding:20px;margin:16px auto;overflow-wrap:anywhere';
   panel.append(title,message,e('p','Order reference: ' + ref),controls);

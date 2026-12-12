@@ -94,7 +94,8 @@
       searchInput = grid.parentElement.querySelector('input[type="search"]');
       if (searchInput && state.has('q')) searchInput.value = state.get('q');
     }
-    const terms = (searchInput?.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const words = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    const terms = words(searchInput?.value || '');
     const cards = [...grid.children].filter(card => card.matches('a.card'));
     const ordered = cards.map(card => {
       if (!originalOrder.has(card)) originalOrder.set(card, nextPosition++);
@@ -124,7 +125,8 @@
       const stock = card.querySelector('.sty-stock, .stock-label, .stock-status')?.textContent.trim() || '';
       const inStock = /\bin stock\b|^\d+\s+(?:left|available)\b/i.test(stock) && !/out of stock/i.test(stock);
       const searchText = (card.dataset.search || card.querySelector('h2,h3')?.textContent || '').toLowerCase();
-      const queryMatches = terms.every(term => searchText.includes(term));
+      const tokens = words(searchText);
+      const queryMatches = terms.every(term => tokens.some(word => word.startsWith(term)));
       const accepted = queryMatches && priceMatches && (availability.value === 'all' || inStock);
       const externallyHidden = card.hidden || card.style.display === 'none'
         || card.classList.contains('sty-shop-price-hidden');

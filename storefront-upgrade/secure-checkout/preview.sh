@@ -7,5 +7,10 @@ node "$dir/recovery.test.cjs"
 node "$dir/worker.test.mjs"
 curl -fsS --max-time 12 -H 'Origin: https://styvoa--storefront-upgrade-9jo48rcx.web.app' "$worker/qr" | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d.get("workerRevision")==31 and d["version"]==29, "Update the Cloudflare Worker first"'
 python3 "$dir/stage.py" public --worker "$worker"
-node --input-type=module --check <public/styvoa-checkout-secure-v33.js
-firebase hosting:channel:deploy storefront-upgrade --project styvoa --expires 7d
+node --input-type=module --check <public/styvoa-checkout-secure-v34.js
+config=$(mktemp ./sty-preview-XXXXXXXX.json)
+trap 'rm -f "$config"' EXIT
+python3 "$dir/../repair.py" public "$config"
+node --input-type=module --check <public/styvoa-payment-direct-v19.js
+node --check public/sty-marketplace-catalog-v34.js
+firebase hosting:channel:deploy storefront-upgrade --config "$config" --project styvoa --expires 7d

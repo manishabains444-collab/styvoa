@@ -78,12 +78,18 @@ function matchingBanks(term) {
 }
 // Re-enable inline QR only after the merchant S2S route is available.
 const inlineQrEnabled = false;
+function validBankSelection(code) {
+  return code==='hosted' || bankChoices.has(code);
+}
 function payuDisplayFields(fields, method, bank) {
   const {enforce_paymethod, ...order} = fields;
   if (method === 'upi' && !inlineQrEnabled && enforce_paymethod === 'qr') {
     return {...order, enforce_paymethod:'upi'};
   }
   if (method === 'upi') throw Error('UPI requires a PayU QR session.');
+  if (method === 'banking' && enforce_paymethod === 'netbanking' && bank==='hosted') {
+    return fields;
+  }
   if (method === 'banking' && enforce_paymethod === 'netbanking' && bankChoices.has(bank)) {
     return {...order, pg:'NB', bankcode:bank};
   }
