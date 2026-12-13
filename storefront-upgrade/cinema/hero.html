@@ -1,0 +1,23 @@
+<section id="sty-cinema" aria-labelledby="room-title">
+  <picture>
+    <source media="(max-width: 700px)" srcset="/room-mobile-v44.webp">
+    <img alt="" src="/room-wide-v44.webp" fetchpriority="high" width="720" height="500">
+  </picture>
+  <video id="room-film" aria-hidden="true" autoplay muted loop playsinline preload="none"></video>
+  <div class="film-copy">
+    <h1 id="room-title">Apne Ghar Ko <span>Premium Banao</span></h1>
+    <p>Ek room ₹499, poora ghar ₹1,999</p>
+    <div class="film-actions">
+      <a href="#design-request">Room Design Karwao</a>
+      <button type="button" id="room-chat">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21.5 11.8A9.6 9.6 0 0 1 7.3 20.3L2 21.8l1.5-5.2A9.6 9.6 0 1 1 21.5 11.8Z" stroke="currentColor" stroke-width="1.7"/><path fill="currentColor" d="M7.5 6.8c.3-.3.6-.4 1-.4h.6c.3 0 .4.1.6.5l1 2.3c.2.4-.4 1-.9 1.6-.2.2-.2.4 0 .6.9 1.6 2.2 2.6 3.5 3.1.3.1.4.1.6-.1l1-1.2c.2-.3.4-.3.7-.2l2.3 1.1c.3.2.3.3.3.6-.1 1.6-1.5 2.7-3.1 2.6-2.6-.2-5.5-2.1-7.5-4.9-1.4-2-1.7-4.1-.1-5.6Z"/></svg>WhatsApp
+      </button>
+    </div>
+  </div>
+  <button id="film-toggle" type="button" aria-label="Play video" hidden></button>
+</section>
+<div id="room-links">
+  <a href="#design">Single Room</a><a href="#whole-home">Whole Home</a>
+  <button type="button" id="tour-open" aria-haspopup="dialog" aria-controls="sty-tour">360° Room Tour</button>
+  <button type="button" id="compare44" aria-expanded="false" aria-controls="styvoa-classy-hero">Compare room views</button>
+</div>
