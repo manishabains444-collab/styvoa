@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish only the existing Styvoa Hosting site, from its verified V34 through V42 folder.
+# Publish only the existing Styvoa Hosting site, from its verified V34 through V43 folder.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 test -f firebase.json && test -f public/admin.html || { echo 'Use the existing site directory'; exit 1; }
@@ -24,6 +24,14 @@ hosting=json.loads(p.read_text())['hosting']
 if not isinstance(hosting,dict) or hosting.get('public') not in ('public','./public') or hosting.get('site','styvoa')!='styvoa' or 'target' in hosting:
     raise SystemExit('Expected the Styvoa public directory')
 hosting['site']='styvoa'
+# Cache only public, fingerprinted images and release-specific scripts.
+for source in ['/catalog-thumbs/*.jpg', '/sty-ui-v43.js', '/sty-stock-v43.js']:
+    rule = next((r for r in hosting.setdefault('headers', []) if r.get('source') == source), None)
+    if rule is None:
+        rule = {'source': source, 'headers': []}
+        hosting['headers'].append(rule)
+    if not any(h['key'].lower() == 'cache-control' for h in rule['headers']):
+        rule['headers'].append({'key':'Cache-Control','value':'public, max-age=604800'})
 if not hosting.get('cleanUrls') and not any(r.get('source')=='/shop' for r in hosting.setdefault('redirects',[])):
     hosting['redirects'].insert(0,{'source':'/shop','destination':'/shop.html','type':302})
 p.write_text(json.dumps({'hosting':hosting}))
@@ -38,8 +46,9 @@ if grep -q 'src="/sty-stock-v39.js"' public/shop.html; then manifest=v39; fi
 if grep -q 'src="/sty-product-view-v40.js"' public/product.html; then manifest=v40; fi
 if grep -q 'id="sty-cards41"' public/shop.html; then manifest=v41; fi
 if grep -q 'src="/sty-stock-v42.js"' public/shop.html; then manifest=v42; fi
+if grep -q 'src="/sty-stock-v43.js"' public/shop.html; then manifest=v43; fi
 (cd public && sha256sum -c "$dir/$manifest.sha256")
-if [[ $manifest == v42 ]]; then
+if [[ $manifest == v42 || $manifest == v43 ]]; then
   account=styvoa-account-v38.js
 elif [[ $manifest == v37 || $manifest == v38 || $manifest == v39 || $manifest == v40 || $manifest == v41 ]]; then
   python3 "$dir/shop-login.py" public
@@ -59,7 +68,7 @@ else
 fi
 files=(checkout.html account.html styvoa-checkout-secure-v35.js "$account")
 scripts=(styvoa-checkout-secure-v35.js "$account")
-if [[ $account == styvoa-account-v38.js && $manifest != v42 ]]; then
+if [[ $account == styvoa-account-v38.js && $manifest != v42 && $manifest != v43 ]]; then
   if [[ $manifest != v41 ]]; then
     python3 "$dir/../speed/stage.py" public
   fi
@@ -71,11 +80,15 @@ if [[ $account == styvoa-account-v38.js && $manifest != v42 ]]; then
   (cd public && sha256sum -c "$dir/v41.sha256")
 fi
 if [[ $account == styvoa-account-v38.js ]]; then
-  if [[ $manifest != v42 ]]; then
+  if [[ $manifest != v42 && $manifest != v43 ]]; then
     python3 "$dir/../finalize/stage.py" public
   fi
-  (cd public && sha256sum -c "$dir/v42.sha256")
-  mapfile -t files < <(awk '{print $2}' "$dir/v42.sha256")
+  if [[ $manifest != v43 ]]; then
+    (cd public && sha256sum -c "$dir/v42.sha256")
+    python3 "$dir/../speed/fast.py" public
+  fi
+  (cd public && sha256sum -c "$dir/v43.sha256")
+  mapfile -t files < <(awk '{print $2}' "$dir/v43.sha256")
   scripts=()
   for file in "${files[@]}"; do
     if [[ $file == *.js ]]; then scripts+=("$file"); fi
@@ -86,7 +99,7 @@ for file in "${scripts[@]}"; do
 done
 firebase deploy --only hosting --project styvoa --config firebase.json
 for file in "${files[@]}"; do
-  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=42" -o "$file"
+  curl -fsSL --max-time 30 --retry 2 "https://styvoa.web.app/$file?release=43" -o "$file"
   cmp "$file" "public/$file" || { echo "Published but live verification failed for $file"; exit 1; }
 done
 # Keep future deployments from the same Cloud Shell folder on the new entry points.
