@@ -1,0 +1,179 @@
+    // STYVOA_WEBSITE_EDITOR_V35:BEGIN
+    function styWebsiteV35Owner() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('role', '') == 'owner'
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', false) == true;
+    }
+    // STYVOA_WEBSITE_EDITOR_V35:FIELD_VALIDATION_BEGIN
+    function styWebsiteV35Url(s, pattern) {
+      return s is string && s.size() <= 1000 && s.matches(pattern)
+        && !s.matches('(?i)^(//.*|(https://styvoa[.]web[.]app)?/(admin([.]html|/|$)|__/).*)$');
+    }
+    function styWebsiteV35Color(c) { return c is string && c.matches("^#[0-9A-Fa-f]{6}$"); }
+    function styWebsiteV35Colours(d) {
+      return styWebsiteV35Color(d.get('background','#ffffff'))
+        && styWebsiteV35Color(d.get('surface','#ffffff'))
+        && styWebsiteV35Color(d.get('text','#ffffff'))
+        && styWebsiteV35Color(d.get('muted','#ffffff'))
+        && styWebsiteV35Color(d.get('button','#ffffff'))
+        && styWebsiteV35Color(d.get('buttonText','#ffffff'))
+        && styWebsiteV35Color(d.get('accent','#ffffff'))
+        && styWebsiteV35Color(d.get('border','#ffffff'))
+        && styWebsiteV35Color(d.get('header','#ffffff'))
+        && styWebsiteV35Color(d.get('footer','#ffffff'))
+        && styWebsiteV35Color(d.get('footerText','#ffffff'))
+        && styWebsiteV35Color(d.get('focus','#ffffff'));
+    }
+    function styWebsiteV35Fonts(d) {
+      return d.get('headingFont', 'current') in ['current','system','georgia','times','verdana','trebuchet']
+        && d.get('bodyFont', 'current') in ['current','system','georgia','times','verdana','trebuchet'];
+    }
+    function styWebsiteV35Booleans(d) {
+      return d.get('announcementEnabled', false) is bool
+        && d.get('showHero', false) is bool
+        && d.get('showCollection', false) is bool
+        && d.get('showRoomCollections', false) is bool
+        && d.get('showRoomTour', false) is bool
+        && d.get('showHousePlan', false) is bool
+        && d.get('showDesign', false) is bool
+        && d.get('showFaq', false) is bool;
+    }
+    function styWebsiteV35Fields0(d) {
+      let v0 = d.get('bodySize', 16);
+      let v1 = d.get('headingScale', 1);
+      let v2 = d.get('productTitleSize', 16);
+      let v3 = d.get('buttonRadius', 18);
+      let v4 = d.get('cardRadius', 16);
+      let v5 = d.get('desktopColumns', 5);
+      let v6 = d.get('brandName', '');
+      let v7 = d.get('navHome', '');
+      return (v0 is int && v0 >= 14 && v0 <= 20)
+        && ((v1 is int || v1 is float) && v1 >= 0.85 && v1 <= 1.2)
+        && (v2 is int && v2 >= 13 && v2 <= 22)
+        && (v3 is int && v3 >= 0 && v3 <= 40)
+        && (v4 is int && v4 >= 0 && v4 <= 32)
+        && (v5 is int && v5 >= 3 && v5 <= 5)
+        && (v6 is string && v6.matches('(?s)^.{0,40}$'))
+        && (v7 is string && v7.matches('(?s)^.{0,35}$'));
+    }
+    function styWebsiteV35Fields1(d) {
+      let v0 = d.get('navDesign', '');
+      let v1 = d.get('navShop', '');
+      let v2 = d.get('navTour', '');
+      let v3 = d.get('navTrack', '');
+      let v4 = d.get('searchPlaceholder', '');
+      let v5 = d.get('announcementText', '');
+      let v6 = d.get('announcementLink', '');
+      let v7 = d.get('heroKicker', '');
+      return (v0 is string && v0.matches('(?s)^.{0,35}$'))
+        && (v1 is string && v1.matches('(?s)^.{0,35}$'))
+        && (v2 is string && v2.matches('(?s)^.{0,35}$'))
+        && (v3 is string && v3.matches('(?s)^.{0,35}$'))
+        && (v4 is string && v4.matches('(?s)^.{0,60}$'))
+        && (v5 is string && v5.matches('(?s)^.{0,180}$'))
+        && styWebsiteV35Url(v6, '^(|#[A-Za-z0-9_.:-]+|(https://styvoa[.]web[.]app)?/[^\\\\\\x00-\\x20\\x7F]*)$')
+        && (v7 is string && v7.matches('(?s)^.{0,100}$'));
+    }
+    function styWebsiteV35Fields2(d) {
+      let v0 = d.get('heroTitle', '');
+      let v1 = d.get('heroText', '');
+      let v2 = d.get('heroPrimaryText', '');
+      let v3 = d.get('heroPrimaryLink', '');
+      let v4 = d.get('heroSecondaryText', '');
+      let v5 = d.get('heroSecondaryLink', '');
+      let v6 = d.get('heroPoster', '');
+      let v7 = d.get('heroVideo', '');
+      return (v0 is string && v0.matches('(?s)^.{0,120}$'))
+        && (v1 is string && v1.matches('(?s)^.{0,400}$'))
+        && (v2 is string && v2.matches('(?s)^.{0,40}$'))
+        && styWebsiteV35Url(v3, '^(|#[A-Za-z0-9_.:-]+|(https://styvoa[.]web[.]app)?/[^\\\\\\x00-\\x20\\x7F]*)$')
+        && (v4 is string && v4.matches('(?s)^.{0,40}$'))
+        && styWebsiteV35Url(v5, '^(|#[A-Za-z0-9_.:-]+|(https://styvoa[.]web[.]app)?/[^\\\\\\x00-\\x20\\x7F]*)$')
+        && styWebsiteV35Url(v6, '(?i)^(|(https://styvoa[.]web[.]app)?/[^\\\\\\x00-\\x20\\x7F?#]*[.](jpe?g|png|webp|avif)([?#][^\\\\\\x00-\\x20\\x7F]*)?)$')
+        && styWebsiteV35Url(v7, '(?i)^(|(https://styvoa[.]web[.]app)?/[^\\\\\\x00-\\x20\\x7F?#]*[.](mp4|webm)([?#][^\\\\\\x00-\\x20\\x7F]*)?)$');
+    }
+    function styWebsiteV35Fields3(d) {
+      let v0 = d.get('collectionTitle', '');
+      let v1 = d.get('roomsTitle', '');
+      let v2 = d.get('designTitle', '');
+      let v3 = d.get('designIntro', '');
+      let v4 = d.get('planTitle', '');
+      let v5 = d.get('planIntro', '');
+      let v6 = d.get('shopTitle', '');
+      let v7 = d.get('shopIntro', '');
+      return (v0 is string && v0.matches('(?s)^.{0,100}$'))
+        && (v1 is string && v1.matches('(?s)^.{0,100}$'))
+        && (v2 is string && v2.matches('(?s)^.{0,140}$'))
+        && (v3 is string && v3.matches('(?s)^.{0,600}$'))
+        && (v4 is string && v4.matches('(?s)^.{0,140}$'))
+        && (v5 is string && v5.matches('(?s)^.{0,600}$'))
+        && (v6 is string && v6.matches('(?s)^.{0,100}$'))
+        && (v7 is string && v7.matches('(?s)^.{0,500}$'));
+    }
+    function styWebsiteV35Fields4(d) {
+      let v0 = d.get('cartTitle', '');
+      let v1 = d.get('checkoutTitle', '');
+      let v2 = d.get('deliveryTitle', '');
+      let v3 = d.get('paymentTitle', '');
+      let v4 = d.get('accountTitle', '');
+      let v5 = d.get('signInTitle', '');
+      return (v0 is string && v0.matches('(?s)^.{0,100}$'))
+        && (v1 is string && v1.matches('(?s)^.{0,100}$'))
+        && (v2 is string && v2.matches('(?s)^.{0,100}$'))
+        && (v3 is string && v3.matches('(?s)^.{0,100}$'))
+        && (v4 is string && v4.matches('(?s)^.{0,100}$'))
+        && (v5 is string && v5.matches('(?s)^.{0,100}$'));
+    }
+    function styWebsiteV35Keys(d) {
+      return d.keys().hasOnly([
+        'background', 'surface', 'text', 'muted', 'button', 'buttonText', 'accent', 'border', 'header', 'footer', 'footerText', 'focus', 'headingFont', 'bodyFont', 'bodySize',
+        'headingScale', 'productTitleSize', 'buttonRadius', 'cardRadius', 'desktopColumns', 'brandName', 'navHome', 'navDesign', 'navShop', 'navTour', 'navTrack', 'searchPlaceholder', 'announcementEnabled', 'announcementText', 'announcementLink',
+        'heroKicker', 'heroTitle', 'heroText', 'heroPrimaryText', 'heroPrimaryLink', 'heroSecondaryText', 'heroSecondaryLink', 'heroPoster', 'heroVideo', 'collectionTitle', 'roomsTitle', 'designTitle', 'designIntro', 'planTitle', 'planIntro',
+        'showHero', 'showCollection', 'showRoomCollections', 'showRoomTour', 'showHousePlan', 'showDesign', 'showFaq', 'shopTitle', 'shopIntro', 'cartTitle', 'checkoutTitle', 'deliveryTitle', 'paymentTitle', 'accountTitle', 'signInTitle']);
+    }
+    function styWebsiteV35Data(d) {
+      return d is map && styWebsiteV35Keys(d)
+        && styWebsiteV35Colours(d)
+        && styWebsiteV35Fonts(d)
+        && styWebsiteV35Booleans(d)
+        && styWebsiteV35Fields0(d)
+        && styWebsiteV35Fields1(d)
+        && styWebsiteV35Fields2(d)
+        && styWebsiteV35Fields3(d)
+        && styWebsiteV35Fields4(d);
+    }
+    // STYVOA_WEBSITE_EDITOR_V35:FIELD_VALIDATION_END
+    function styWebsiteV35Envelope(d) {
+      return d.size() == 4 && d.keys().hasOnly(['schema', 'revision', 'data', 'updatedAt'])
+        && d.schema == 1
+        && d.revision is int && d.revision >= 0 && d.revision < 2147483647
+        && styWebsiteV35Data(d.data)
+        && d.updatedAt == request.time;
+    }
+    function styWebsiteV35History(d) {
+      let live = getAfter(/databases/$(database)/documents/public_website/config).data;
+      return d.size() == 4 && d.keys().hasOnly(['schema', 'revision', 'data', 'createdAt'])
+        && d.schema == 1
+        && d.revision is int && d.revision >= 1 && d.revision < 2147483647
+        && d.revision == live.revision && d.data == live.data
+        && d.createdAt == request.time;
+    }
+    match /public_website/{websiteId} {
+      allow get: if websiteId == 'config';
+      allow create, update: if websiteId == 'config' && styWebsiteV35Owner()
+        && request.resource.data.get('revision', -1) ==
+          (request.method == 'create' ? 1 : resource.data.get('revision', -1) + 1)
+        && styWebsiteV35Envelope(request.resource.data);
+    }
+    match /website_editor_drafts/{ownerId} {
+      allow get: if styWebsiteV35Owner() && ownerId == request.auth.uid;
+      allow create, update: if styWebsiteV35Owner() && ownerId == request.auth.uid
+        && styWebsiteV35Envelope(request.resource.data);
+      allow delete: if styWebsiteV35Owner() && ownerId == request.auth.uid;
+    }
+    match /website_editor_history/{revisionId} {
+      allow read: if styWebsiteV35Owner();
+      allow create: if styWebsiteV35Owner() && styWebsiteV35History(request.resource.data);
+    }
+    // STYVOA_WEBSITE_EDITOR_V35:END
